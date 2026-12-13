@@ -1,0 +1,2591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AcadConsult — Class Grade Consultation & Management System</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom subtle scrollbar & transitions */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @media print {
+            .no-print {
+                display: none !important;
+            }
+            body {
+                background: white !important;
+            }
+            #student-result-card {
+                box-shadow: none !important;
+                border: 1px solid #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500 selection:text-white">
+
+    <!-- Global Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Top Navigation Bar & Portal Switcher -->
+    <header class="bg-navy-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shrink-0">
+                    <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <span class="font-bold text-base sm:text-lg tracking-tight text-white block leading-none">AcadConsult</span>
+                    <span class="text-[11px] text-slate-400 hidden sm:inline-block">Class Grade Consultation Portal</span>
+                </div>
+            </div>
+
+            <!-- Dual Portal Segmented Switcher -->
+            <nav class="bg-slate-800/90 p-1 rounded-xl border border-slate-700/80 flex items-center gap-1" aria-label="Portal Switcher">
+                <button
+                    id="nav-btn-student"
+                    onclick="switchPortal('student')"
+                    class="flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500 text-navy-950 shadow-xs"
+                >
+                    <i data-lucide="user-search" class="w-4 h-4"></i>
+                    <span>Student Portal</span>
+                </button>
+                <button
+                    id="nav-btn-admin"
+                    onclick="switchPortal('admin')"
+                    class="flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-700/60"
+                >
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    <span>Instructor Admin</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-grow">
+
+        <!-- ===================================================================== -->
+        <!-- PORTAL 1: STUDENT GRADE CONSULTATION INTERFACE                        -->
+        <!-- ===================================================================== -->
+        <section id="portal-student" class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 fade-in">
+
+            <!-- Hero Lookup Card -->
+            <div class="bg-gradient-to-br from-navy-900 via-slate-900 to-slate-800 rounded-3xl p-6 sm:p-10 text-white shadow-xl border border-slate-800 relative overflow-hidden no-print">
+                <!-- Decorative Accent Glow -->
+                <div class="absolute -top-24 -right-24 w-64 h-64 bg-emerald-500/15 rounded-full blur-3xl pointer-events-none"></div>
+                <div class="absolute -bottom-24 -left-24 w-64 h-64 bg-blue-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+                <div class="relative z-10 max-w-2xl mx-auto text-center">
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-400/20 mb-4">
+                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Official Student Grade Inquiry
+                    </span>
+                    <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
+                        Check Your Class Grades
+                    </h1>
+                    <p class="text-slate-300 text-sm sm:text-base mb-8">
+                        Enter your Student ID Number below to securely view your Midterm, Final Term, and Semestral numerical ratings.
+                    </p>
+
+                    <!-- Student Search Form -->
+                    <form onsubmit="handleStudentLookup(event)" class="flex flex-col sm:flex-row gap-3 max-w-xl mx-auto">
+                        <div class="relative flex-grow">
+                            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                                <i data-lucide="id-card" class="w-5 h-5"></i>
+                            </div>
+                            <input
+                                type="text"
+                                id="student-id-input"
+                                placeholder="Enter Student ID (e.g., 2024-00101)"
+                                required
+                                autocomplete="off"
+                                class="w-full pl-11 pr-4 py-3.5 bg-white/10 border border-white/20 rounded-xl text-white placeholder-slate-400 font-mono text-sm sm:text-base focus:outline-none focus:ring-2 focus:ring-emerald-400 focus:border-transparent transition"
+                            >
+                        </div>
+
+                        <!-- Optional Subject Filter -->
+                        <div class="sm:w-48">
+                            <select
+                                id="student-subject-filter"
+                                onchange="refreshStudentResult()"
+                                aria-label="Filter by Subject"
+                                class="w-full px-3.5 py-3.5 bg-slate-800/90 border border-white/20 rounded-xl text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                            >
+                                <option value="ALL">All Subjects</option>
+                            </select>
+                        </div>
+
+                        <button type="submit" class="px-6 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-navy-950 font-bold rounded-xl transition shadow-md flex items-center justify-center gap-2 shrink-0">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            <span>Fetch Grades</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Student Result Container -->
+            <div id="student-results-area" class="mt-8 hidden fade-in">
+                <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Grading Scale Reference Accordion / Card -->
+            <div class="mt-10 bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden no-print">
+                <button
+                    onclick="toggleScaleReference()"
+                    class="w-full px-6 py-4 flex items-center justify-between text-left hover:bg-slate-50 transition"
+                >
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+                            <i data-lucide="table-properties" class="w-4 h-4"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-sm font-bold text-slate-800">Official University Grading System & Status Legend</h2>
+                            <p class="text-xs text-slate-500">Numerical Grade Scale (1.00 – 5.00), Percentage Range & Special Academic Remarks</p>
+                        </div>
+                    </div>
+                    <i id="scale-chevron" data-lucide="chevron-down" class="w-5 h-5 text-slate-400 transition-transform duration-200"></i>
+                </button>
+
+                <div id="scale-reference-body" class="hidden border-t border-slate-100 p-6 bg-slate-50/50">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Numerical Transmutation Table -->
+                        <div class="lg:col-span-2">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Numerical Grade & Equivalent Percentage Range</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">1.00</span>
+                                    <span class="text-xs font-medium text-slate-600">98 – 100%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">1.25</span>
+                                    <span class="text-xs font-medium text-slate-600">95 – 97%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md">1.50</span>
+                                    <span class="text-xs font-medium text-slate-600">92 – 94%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">1.75</span>
+                                    <span class="text-xs font-medium text-slate-600">89 – 91%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md">2.00</span>
+                                    <span class="text-xs font-medium text-slate-600">86 – 88%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">2.25</span>
+                                    <span class="text-xs font-medium text-slate-600">83 – 85%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md">2.50</span>
+                                    <span class="text-xs font-medium text-slate-600">80 – 82%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">2.75</span>
+                                    <span class="text-xs font-medium text-slate-600">77 – 79%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md">3.00</span>
+                                    <span class="text-xs font-medium text-slate-600">75 – 76%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center">
+                                    <span class="font-mono font-bold text-sm text-amber-700 bg-amber-50 px-2 py-0.5 rounded-md">4.00</span>
+                                    <span class="text-xs font-medium text-slate-600">70 – 74%</span>
+                                </div>
+                                <div class="bg-white p-3 rounded-xl border border-slate-200/80 flex justify-between items-center sm:col-span-2">
+                                    <span class="font-mono font-bold text-sm text-rose-700 bg-rose-50 px-2 py-0.5 rounded-md">5.00 (Failed)</span>
+                                    <span class="text-xs font-medium text-slate-600">Below 70%</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Special Status Codes Legend -->
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Special Academic Codes</h3>
+                            <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 space-y-2 text-xs">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-800">DROP</span>
+                                    <span class="text-slate-600">Dropped from Subject</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-red-100 text-red-800">UW</span>
+                                    <span class="text-slate-600">Unauthorized Withdrawal</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-800">OW</span>
+                                    <span class="text-slate-600">Official Withdrawal</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">INC</span>
+                                    <span class="text-slate-600">Incomplete Requirements</span>
+                                </div>
+                                <div class="flex items-center justify-between">
+                                    <span class="font-mono font-bold px-2 py-0.5 rounded bg-sky-100 text-sky-800">COMPLIED</span>
+                                    <span class="text-slate-600">Requirements Complied</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- PORTAL 2: INSTRUCTOR / ADMIN GRADE MANAGEMENT WORKSPACE               -->
+        <!-- ===================================================================== -->
+        <section id="portal-admin" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 fade-in">
+
+            <!-- Admin PIN Lock Screen -->
+            <div id="admin-lock-screen" class="max-w-md mx-auto my-12 bg-white rounded-3xl border border-slate-200/90 shadow-lg p-8 text-center">
+                <div class="w-14 h-14 rounded-2xl bg-navy-900 text-emerald-400 flex items-center justify-center mx-auto mb-5 shadow-md">
+                    <i data-lucide="lock" class="w-7 h-7"></i>
+                </div>
+                <h2 class="text-xl font-bold text-slate-900">Instructor Access Required</h2>
+                <p class="text-sm text-slate-500 mt-1.5">
+                    Enter your instructor security PIN to manage subjects, encode grades, and run bulk imports.
+                </p>
+
+                <form onsubmit="verifyAdminPin(event)" class="mt-6 space-y-4">
+                    <div>
+                        <input
+                            type="password"
+                            id="admin-pin-input"
+                            maxlength="12"
+                            placeholder="Enter Security PIN"
+                            required
+                            class="w-full px-4 py-3 text-center font-mono text-lg tracking-widest border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                    </div>
+                    <button type="submit" class="w-full py-3 bg-navy-900 hover:bg-slate-800 text-white font-semibold rounded-xl transition shadow-sm flex items-center justify-center gap-2">
+                        <i data-lucide="unlock" class="w-4 h-4 text-emerald-400"></i>
+                        <span>Unlock Instructor Dashboard</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Unlocked Admin Workspace -->
+            <div id="admin-workspace" class="hidden space-y-6">
+
+                <!-- Top Header & Quick Stats Bar -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200/80 shadow-xs">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">Instructor Gradebook</h1>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">Admin Mode</span>
+                        </div>
+                        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                            Manage classes, encode Midterm/Final ratings or special codes, and import/export class sheets.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Term Weight Settings Button -->
+                        <button onclick="openModal('settings-modal')" class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium flex items-center gap-2 transition">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-500"></i>
+                            <span>Weights (<span id="header-weight-label">50/50</span>) & PIN</span>
+                        </button>
+                        <button onclick="lockAdminPortal()" class="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                            <span>Lock</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Summary KPI Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Active Subjects</span>
+                            <i data-lucide="book-open" class="w-4 h-4 text-indigo-500"></i>
+                        </div>
+                        <div id="kpi-subjects" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Grade Records</span>
+                            <i data-lucide="users" class="w-4 h-4 text-emerald-500"></i>
+                        </div>
+                        <div id="kpi-records" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Midterm Only</span>
+                            <i data-lucide="clock" class="w-4 h-4 text-amber-500"></i>
+                        </div>
+                        <div id="kpi-midterm-only" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="flex items-center justify-between text-slate-400 mb-2">
+                            <span class="text-xs font-semibold uppercase tracking-wider">Special Status</span>
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>
+                        </div>
+                        <div id="kpi-special" class="text-2xl sm:text-3xl font-extrabold text-slate-900 font-mono">0</div>
+                    </div>
+                </div>
+
+                <!-- Admin Navigation Sub-Tabs -->
+                <div class="flex overflow-x-auto gap-2 border-b border-slate-200 pb-px">
+                    <button onclick="switchAdminTab('gradebook')" id="tab-btn-gradebook" class="admin-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="table" class="w-4 h-4"></i>
+                        <span>Gradebook & DataTable</span>
+                    </button>
+                    <button onclick="switchAdminTab('subjects')" id="tab-btn-subjects" class="admin-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+                        <span>Subjects / Classes</span>
+                    </button>
+                    <button onclick="switchAdminTab('bulk')" id="tab-btn-bulk" class="admin-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                        <span>Bulk Import by Subject</span>
+                    </button>
+                    <button onclick="switchAdminTab('backup')" id="tab-btn-backup" class="admin-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap">
+                        <i data-lucide="database-backup" class="w-4 h-4"></i>
+                        <span>Export & System Backup</span>
+                    </button>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- SUB-TAB 1: GRADEBOOK & INTERACTIVE DATATABLE                -->
+                <!-- =========================================================== -->
+                <div id="admin-tab-gradebook" class="space-y-4 fade-in">
+                    <!-- Action & Searchable Dropdown Filter Toolbar -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-xs space-y-4">
+                        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                            <!-- Left Filters: Custom Searchable Subject Dropdown + Searchable Student Dropdown -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 flex-grow max-w-2xl">
+                                <!-- Custom Searchable Subject Dropdown -->
+                                <div class="relative" id="dropdown-subject-container">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Filter by Subject / Class</label>
+                                    <button
+                                        type="button"
+                                        onclick="toggleSearchableDropdown('subject')"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-sm font-medium text-slate-700 flex items-center justify-between hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                    >
+                                        <span id="selected-subject-label" class="truncate">All Subjects / Classes</span>
+                                        <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-400 shrink-0 ml-2"></i>
+                                    </button>
+                                    <!-- Dropdown Menu -->
+                                    <div id="dropdown-subject-menu" class="hidden absolute z-30 mt-1.5 w-full bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden">
+                                        <div class="p-2 border-b border-slate-100">
+                                            <input
+                                                type="text"
+                                                id="dropdown-subject-search"
+                                                oninput="filterDropdownOptions('subject')"
+                                                placeholder="Search subject code or title..."
+                                                class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                            >
+                                        </div>
+                                        <ul id="dropdown-subject-list" class="max-h-56 overflow-y-auto py-1 text-sm"></ul>
+                                    </div>
+                                </div>
+
+                                <!-- Custom Searchable Student Dropdown -->
+                                <div class="relative" id="dropdown-student-container">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">Quick Jump to Student</label>
+                                    <button
+                                        type="button"
+                                        onclick="toggleSearchableDropdown('student')"
+                                        class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-left text-sm font-medium text-slate-700 flex items-center justify-between hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                    >
+                                        <span id="selected-student-label" class="truncate">All Students</span>
+                                        <i data-lucide="chevrons-up-down" class="w-4 h-4 text-slate-400 shrink-0 ml-2"></i>
+                                    </button>
+                                    <!-- Dropdown Menu -->
+                                    <div id="dropdown-student-menu" class="hidden absolute z-30 mt-1.5 w-full bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden">
+                                        <div class="p-2 border-b border-slate-100">
+                                            <input
+                                                type="text"
+                                                id="dropdown-student-search"
+                                                oninput="filterDropdownOptions('student')"
+                                                placeholder="Search student ID or name..."
+                                                class="w-full px-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                            >
+                                        </div>
+                                        <ul id="dropdown-student-list" class="max-h-56 overflow-y-auto py-1 text-sm"></ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Right Primary CTA -->
+                            <div class="flex items-end gap-2 self-start lg:self-end">
+                                <button onclick="openGradeModal()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm shadow-xs transition flex items-center gap-2">
+                                    <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                                    <span>Encode Grade</span>
+                                </button>
+                                <button onclick="exportFilteredCSV()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm transition flex items-center gap-1.5" title="Export current table view to CSV">
+                                    <i data-lucide="download" class="w-4 h-4"></i>
+                                    <span class="hidden sm:inline">Export CSV</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- DataTable Top Controls: Show Entries + Live Search -->
+                        <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div class="flex items-center gap-2 text-xs sm:text-sm text-slate-600">
+                                <span>Show</span>
+                                <select id="dt-page-size" onchange="changePageSize()" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    <option value="5">5</option>
+                                    <option value="10" selected>10</option>
+                                    <option value="25">25</option>
+                                    <option value="50">50</option>
+                                </select>
+                                <span>entries</span>
+                            </div>
+
+                            <div class="relative w-full sm:w-72">
+                                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                                <input
+                                    type="text"
+                                    id="dt-search-input"
+                                    oninput="handleTableSearch()"
+                                    placeholder="Search table (ID, Name, Status...)"
+                                    class="w-full pl-9 pr-3 py-1.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Responsive DataTable Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse">
+                                <thead>
+                                    <tr class="bg-slate-50/90 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500 select-none">
+                                        <th onclick="sortTable('studentId')" class="py-3.5 px-4 cursor-pointer hover:text-slate-800">
+                                            <div class="flex items-center gap-1">Student ID <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                                        </th>
+                                        <th onclick="sortTable('studentName')" class="py-3.5 px-4 cursor-pointer hover:text-slate-800">
+                                            <div class="flex items-center gap-1">Student Name <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                                        </th>
+                                        <th onclick="sortTable('subjectCode')" class="py-3.5 px-4 cursor-pointer hover:text-slate-800">
+                                            <div class="flex items-center gap-1">Subject / Section <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                                        </th>
+                                        <th onclick="sortTable('midterm')" class="py-3.5 px-4 cursor-pointer hover:text-slate-800 text-center">
+                                            <div class="flex items-center justify-center gap-1">Midterm <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                                        </th>
+                                        <th onclick="sortTable('finalTerm')" class="py-3.5 px-4 cursor-pointer hover:text-slate-800 text-center">
+                                            <div class="flex items-center justify-center gap-1">Final Term <i data-lucide="arrow-up-down" class="w-3 h-3"></i></div>
+                                        </th>
+                                        <th class="py-3.5 px-4 text-center">Eq. Range</th>
+                                        <th class="py-3.5 px-4 text-center">Semestral Grade</th>
+                                        <th class="py-3.5 px-4 text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="dt-tbody" class="divide-y divide-slate-100 text-sm">
+                                    <!-- Populated dynamically via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- DataTable Pagination Footer -->
+                        <div class="px-4 py-3.5 bg-slate-50/70 border-t border-slate-200/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-600">
+                            <div id="dt-info-text">Showing 0 to 0 of 0 entries</div>
+                            <div id="dt-pagination-controls" class="flex items-center gap-1"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- SUB-TAB 2: SUBJECTS / CLASSES MANAGEMENT                    -->
+                <!-- =========================================================== -->
+                <div id="admin-tab-subjects" class="hidden space-y-6 fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Add / Edit Subject Form -->
+                        <div class="bg-white p-6 rounded-2xl border border-slate-200/80 shadow-xs h-fit">
+                            <h3 id="subject-form-title" class="text-base font-bold text-slate-900 mb-1">Add New Subject / Class</h3>
+                            <p class="text-xs text-slate-500 mb-5">Create a class before encoding or bulk-importing student grades.</p>
+
+                            <form onsubmit="handleSaveSubject(event)" class="space-y-4">
+                                <input type="hidden" id="subject-edit-id">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Subject Code *</label>
+                                    <input type="text" id="subject-code-input" placeholder="e.g., CS 301" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Subject Description / Title *</label>
+                                    <input type="text" id="subject-title-input" placeholder="e.g., Algorithms & Complexity" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Section *</label>
+                                        <input type="text" id="subject-section-input" placeholder="e.g., BSCS-3A" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-semibold text-slate-700 mb-1">Units</label>
+                                        <input type="number" id="subject-units-input" value="3" min="1" max="10" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Academic Term / Semester</label>
+                                    <input type="text" id="subject-term-input" value="1st Sem, AY 2025-2026" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                </div>
+
+                                <div class="pt-2 flex items-center gap-2">
+                                    <button type="submit" class="flex-1 py-2.5 bg-navy-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition">
+                                        Save Subject
+                                    </button>
+                                    <button type="button" id="subject-cancel-edit-btn" onclick="resetSubjectForm()" class="hidden px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <!-- Subjects List -->
+                        <div class="lg:col-span-2 space-y-3" id="subjects-list-container">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- SUB-TAB 3: SUBJECT-SPECIFIC BULK IMPORT                     -->
+                <!-- =========================================================== -->
+                <div id="admin-tab-bulk" class="hidden space-y-6 fade-in">
+                    <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-6">
+                        <div class="max-w-3xl">
+                            <h3 class="text-lg font-bold text-slate-900">Bulk Import Grades by Subject</h3>
+                            <p class="text-sm text-slate-500 mt-1">
+                                Select a target subject, download its CSV template, or paste spreadsheet rows directly. Supports Midterm-only rows (leave Final empty) and special status codes (<code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">DROP, UW, OW, COMPLIED, INC</code>).
+                            </p>
+                        </div>
+
+                        <div class="mt-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+                            <!-- Step 1 & 2: Target Subject & File Upload -->
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Step 1: Select Target Subject *</label>
+                                    <select id="bulk-subject-select" class="w-full px-3.5 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                        <!-- Populated dynamically -->
+                                    </select>
+                                </div>
+
+                                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200/90 space-y-3">
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Step 2: Template or CSV Upload</span>
+                                        <button type="button" onclick="downloadSubjectTemplate()" class="text-xs font-semibold text-emerald-700 hover:text-emerald-800 flex items-center gap-1 underline">
+                                            <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Download Subject CSV Template
+                                        </button>
+                                    </div>
+
+                                    <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-300 hover:border-emerald-500 rounded-xl cursor-pointer bg-white transition">
+                                        <div class="flex flex-col items-center justify-center pt-5 pb-6 text-center px-4">
+                                            <i data-lucide="upload-cloud" class="w-7 h-7 text-slate-400 mb-1.5"></i>
+                                            <p class="text-xs font-semibold text-slate-700">Click to upload <span class="text-emerald-600">.CSV</span> file</p>
+                                            <p class="text-[11px] text-slate-400 mt-0.5">Columns: Student_ID, Student_Name, Section, Midterm, Final</p>
+                                        </div>
+                                        <input type="file" id="bulk-csv-file" accept=".csv,.txt" onchange="handleBulkFileUpload(event)" class="hidden">
+                                    </label>
+                                </div>
+
+                                <div class="flex items-center justify-between text-xs text-slate-500 bg-amber-50/70 border border-amber-200/80 p-3 rounded-xl">
+                                    <span class="flex items-center gap-1.5 text-amber-800">
+                                        <i data-lucide="info" class="w-4 h-4 shrink-0"></i>
+                                        Existing Student IDs in the selected subject will be updated automatically.
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Step 3: Or Paste Raw CSV / Spreadsheet Rows -->
+                            <div class="flex flex-col">
+                                <div class="flex items-center justify-between mb-1.5">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Or Paste Spreadsheet / CSV Rows</label>
+                                </div>
+                                <textarea id="bulk-csv-textarea" rows="7" placeholder="Student_ID,Student_Name,Section,Midterm,Final&#10;2024-00110,Emilio Aguinaldo,BSCS-3A,1.25,1.00&#10;2024-00111,Diego Silang,BSCS-3A,2.25,&#10;2024-00112,Teresa Magbanua,BSCS-3A,INC," class="w-full flex-grow p-3.5 font-mono text-xs bg-slate-50 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+
+                                <div class="mt-3 flex justify-end">
+                                    <button type="button" onclick="parseBulkCSVPreview()" class="px-5 py-2.5 bg-navy-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition flex items-center gap-2">
+                                        <i data-lucide="eye" class="w-4 h-4 text-emerald-400"></i>
+                                        <span>Validate & Preview Import</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bulk Preview Staging Area -->
+                        <div id="bulk-preview-container" class="hidden mt-8 pt-6 border-t border-slate-200 space-y-4 fade-in">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                <div>
+                                    <h4 class="text-sm font-bold text-slate-900">Import Preview (<span id="bulk-preview-count">0</span> valid rows)</h4>
+                                    <p class="text-xs text-slate-500">Review the computed numerical equivalents before committing to the gradebook.</p>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <button onclick="cancelBulkPreview()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-xs sm:text-sm">Discard</button>
+                                    <button onclick="commitBulkImport()" class="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs sm:text-sm shadow-xs flex items-center gap-1.5">
+                                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                                        <span>Commit Import to Subject</span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="bg-slate-50 border-b border-slate-200 font-bold text-slate-600 uppercase">
+                                        <tr>
+                                            <th class="py-2.5 px-3">Student ID</th>
+                                            <th class="py-2.5 px-3">Name</th>
+                                            <th class="py-2.5 px-3">Section</th>
+                                            <th class="py-2.5 px-3 text-center">Midterm</th>
+                                            <th class="py-2.5 px-3 text-center">Final</th>
+                                            <th class="py-2.5 px-3 text-center">Semestral Grade</th>
+                                            <th class="py-2.5 px-3">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="bulk-preview-tbody" class="divide-y divide-slate-100"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- =========================================================== -->
+                <!-- SUB-TAB 4: EXPORT & FULL SYSTEM BACKUP / RESTORE            -->
+                <!-- =========================================================== -->
+                <div id="admin-tab-backup" class="hidden space-y-6 fade-in">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Export Options Card -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                            <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                                <i data-lucide="download-cloud" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900">Export Class Records & Full Backup</h3>
+                            <p class="text-sm text-slate-500">Download a complete CSV master sheet of all grades for Excel/Sheets, or generate a full JSON system snapshot for safekeeping.</p>
+
+                            <div class="pt-2 space-y-3">
+                                <button onclick="exportAllGradesCSV()" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                                    <i data-lucide="file-spreadsheet" class="w-4 h-4 text-emerald-400"></i>
+                                    <span>Export Master Gradebook (.CSV)</span>
+                                </button>
+                                <button onclick="downloadFullBackupJSON()" class="w-full py-3 px-4 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                                    <i data-lucide="hard-drive-download" class="w-4 h-4"></i>
+                                    <span>Download Full JSON System Backup</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Restore & Truncate Card -->
+                        <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
+                            <div class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <i data-lucide="upload-cloud" class="w-6 h-6"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-900">Restore Backup or Truncate Data</h3>
+                            <p class="text-sm text-slate-500">Restore your entire database from a previously exported <code class="font-mono text-xs bg-slate-100 px-1.5 py-0.5 rounded">.json</code> backup file, or completely truncate all subjects and grade records.</p>
+
+                            <div class="pt-2 space-y-3">
+                                <label class="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                                    <span>Restore from JSON Backup File</span>
+                                    <input type="file" accept=".json" onchange="restoreBackupJSON(event)" class="hidden">
+                                </label>
+                                <button onclick="openModal('reset-confirm-modal')" class="w-full py-3 px-4 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold rounded-xl text-sm transition flex items-center justify-center gap-2">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                    <span>Truncate All Data (Clear Database)</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200/80 py-5 mt-12 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500">
+            <p><strong>AcadConsult</strong> — Class Grade Consultation & Management System</p>
+            <div class="flex items-center gap-4">
+                <span id="storage-indicator" class="flex items-center gap-1.5 text-emerald-600 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> Connecting to Supabase...
+                </span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS                                                                -->
+    <!-- ===================================================================== -->
+
+    <!-- 1. ENCODE / EDIT SINGLE GRADE MODAL -->
+    <div id="grade-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 id="grade-modal-title" class="font-bold text-base">Encode Student Grade</h3>
+                <button onclick="closeModal('grade-modal')" class="text-slate-400 hover:text-white">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <form onsubmit="handleSaveGrade(event)" class="p-6 space-y-4">
+                <input type="hidden" id="grade-record-id">
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Subject / Class *</label>
+                    <select id="modal-grade-subject" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Student ID No. *</label>
+                        <input type="text" id="modal-student-id" placeholder="e.g., 2024-00105" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Section</label>
+                        <input type="text" id="modal-student-section" placeholder="e.g., BSCS-3A" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Student Full Name *</label>
+                    <input type="text" id="modal-student-name" placeholder="Last Name, First Name" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+
+                <!-- Midterm & Final Inputs -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-100">
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Midterm Grade *</label>
+                            <span id="preview-midterm-eq" class="text-xs font-mono font-bold text-emerald-700">—</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="modal-midterm-input"
+                            oninput="updateLiveGradePreview()"
+                            placeholder="1.00–5.00 or DROP, INC..."
+                            required
+                            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                        <!-- Quick Numerical Grade Pills -->
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '1.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '1.25')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.25</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '1.50')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.50</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '1.75')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-teal-50 text-teal-700 hover:bg-teal-100 rounded border border-teal-200">1.75</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '2.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-teal-50 text-teal-700 hover:bg-teal-100 rounded border border-teal-200">2.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '2.25')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded border border-blue-200">2.25</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '2.50')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded border border-blue-200">2.50</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '2.75')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded border border-indigo-200">2.75</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '3.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded border border-indigo-200">3.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '4.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 rounded border border-amber-200">4.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', '5.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200">5.00</button>
+                        </div>
+                        <!-- Quick Status Pills -->
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', 'DROP')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200">DROP</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', 'UW')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-red-50 text-red-700 hover:bg-red-100 rounded border border-red-200">UW</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', 'OW')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 rounded border border-slate-300">OW</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', 'INC')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 rounded border border-amber-200">INC</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-midterm-input', 'COMPLIED')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 rounded border border-sky-200">COMPLIED</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-1">
+                            <label class="text-xs font-bold uppercase tracking-wider text-slate-700">Final Term <span class="text-slate-400 font-normal">(Optional)</span></label>
+                            <span id="preview-final-eq" class="text-xs font-mono font-bold text-emerald-700">—</span>
+                        </div>
+                        <input
+                            type="text"
+                            id="modal-final-input"
+                            oninput="updateLiveGradePreview()"
+                            placeholder="1.00–5.00 or leave blank"
+                            class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                        <!-- Quick Numerical Grade Pills -->
+                        <div class="flex flex-wrap gap-1 mt-1.5">
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '1.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '1.25')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.25</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '1.50')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded border border-emerald-200">1.50</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '1.75')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-teal-50 text-teal-700 hover:bg-teal-100 rounded border border-teal-200">1.75</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '2.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-teal-50 text-teal-700 hover:bg-teal-100 rounded border border-teal-200">2.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '2.25')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded border border-blue-200">2.25</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '2.50')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded border border-blue-200">2.50</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '2.75')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded border border-indigo-200">2.75</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '3.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 rounded border border-indigo-200">3.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '4.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 rounded border border-amber-200">4.00</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', '5.00')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200">5.00</button>
+                        </div>
+                        <!-- Quick Status Pills -->
+                        <div class="flex flex-wrap gap-1 mt-1">
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', 'DROP')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 rounded border border-rose-200">DROP</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', 'UW')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-red-50 text-red-700 hover:bg-red-100 rounded border border-red-200">UW</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', 'OW')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 rounded border border-slate-300">OW</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', 'INC')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-amber-50 text-amber-700 hover:bg-amber-100 rounded border border-amber-200">INC</button>
+                            <button type="button" onclick="setGradeFieldStatus('modal-final-input', 'COMPLIED')" class="px-1.5 py-0.5 text-[10px] font-mono font-bold bg-sky-50 text-sky-700 hover:bg-sky-100 rounded border border-sky-200">COMPLIED</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Computed Summary Banner -->
+                <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">Computed Semestral Result</span>
+                        <span id="preview-semestral-desc" class="text-xs text-slate-600">Enter numerical grade (1.00–5.00) or status code</span>
+                    </div>
+                    <div class="text-right">
+                        <span id="preview-semestral-badge" class="font-mono font-extrabold text-lg text-slate-900">—</span>
+                    </div>
+                </div>
+
+                <div class="pt-2 flex items-center justify-end gap-2">
+                    <button type="button" onclick="closeModal('grade-modal')" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium rounded-xl text-sm">Cancel</button>
+                    <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-sm shadow-xs">Save Grade Record</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 2. SYSTEM SETTINGS (WEIGHTS & PIN) MODAL -->
+    <div id="settings-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+            <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
+                <h3 class="font-bold text-base">Grading Weights & Security PIN</h3>
+                <button onclick="closeModal('settings-modal')" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="saveSystemSettings(event)" class="p-6 space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Midterm Weight (%)</label>
+                        <input type="number" id="setting-midterm-weight" min="0" max="100" oninput="syncWeights('midterm')" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Final Weight (%)</label>
+                        <input type="number" id="setting-final-weight" min="0" max="100" oninput="syncWeights('final')" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Instructor Access PIN</label>
+                    <input type="text" id="setting-admin-pin" maxlength="12" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl font-mono text-sm">
+                </div>
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeModal('settings-modal')" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm font-medium">Cancel</button>
+                    <button type="submit" class="px-5 py-2 bg-navy-900 text-white rounded-xl text-sm font-semibold">Update Settings</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 3. TRUNCATE CONFIRMATION MODAL -->
+    <div id="reset-confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 text-center space-y-4 fade-in">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+                <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-900">Truncate All Data?</h3>
+            <p class="text-xs sm:text-sm text-slate-500">This will permanently delete all subjects and student grade records (keeping your current PIN and weights). Make sure you downloaded a JSON backup first.</p>
+            <div class="flex items-center gap-2 pt-2">
+                <button onclick="closeModal('reset-confirm-modal')" class="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-sm">Cancel</button>
+                <button onclick="executeResetDemo()" class="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl text-sm">Yes, Truncate</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- APPLICATION JAVASCRIPT & SUPABASE CLOUD SYNC                        -->
+    <!-- ===================================================================== -->
+    <script type="module">
+        // Import Supabase JS SDK via ESM CDN
+        import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+        /**
+         * SUPABASE CONFIGURATION
+         * Replace SUPABASE_URL and SUPABASE_ANON_KEY with your Supabase Project credentials
+         * from Project Settings -> API before deploying to Vercel.
+         */
+        const SUPABASE_URL = 'https://suevistcqgdakudxttpr.supabase.co';
+        const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InN1ZXZpc3RjcWdkYWt1ZHh0dHByIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxODM2MzIsImV4cCI6MjExMjc1OTYzMn0.98KyCIJDObhZtfyzGgNy-h2LkJGnM8yzy1Ol1xIxaj8';
+        const SUPABASE_TABLE = 'acad_consult_state';
+        const STATE_ROW_ID = 'main_gradebook';
+        const LOCAL_CACHE_KEY = 'acadconsult_grade_system_v1';
+
+        let supabaseClient = null;
+        let isCloudConnected = false;
+
+        /**
+         * CONSTANTS & GRADING SCALE DEFINITIONS
+         */
+        const SPECIAL_STATUSES = ['DROP', 'UW', 'OW', 'COMPLIED', 'INC'];
+
+        // Clean Empty State (No pre-loaded demo records)
+        const DEFAULT_STATE = {
+            settings: {
+                adminPin: '1234',
+                midtermWeight: 50,
+                finalWeight: 50
+            },
+            subjects: [],
+            grades: []
+        };
+
+        // Application Runtime State
+        let appState = loadLocalCache();
+        let isAdminUnlocked = false;
+        let currentPortal = 'student';
+        let currentAdminTab = 'gradebook';
+
+        // DataTable State
+        let dtState = {
+            subjectFilter: 'ALL',
+            studentFilter: 'ALL',
+            searchQuery: '',
+            sortBy: 'studentName',
+            sortDir: 'asc',
+            pageSize: 10,
+            currentPage: 1
+        };
+
+        // Staged Bulk Import Rows
+        let stagedBulkRows = [];
+
+        /**
+         * LOCAL FALLBACK & SUPABASE REAL-TIME SYNC ENGINE
+         */
+        function loadLocalCache() {
+            try {
+                const raw = localStorage.getItem(LOCAL_CACHE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    return {
+                        settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+                        subjects: Array.isArray(parsed.subjects) ? parsed.subjects : [],
+                        grades: Array.isArray(parsed.grades) ? parsed.grades : []
+                    };
+                }
+            } catch (err) {
+                console.error('Failed to read local cache:', err);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_STATE));
+        }
+
+        function updateStorageIndicator(statusText, isOnline) {
+            const indicator = document.getElementById('storage-indicator');
+            if (!indicator) return;
+            if (isOnline) {
+                indicator.className = 'flex items-center gap-1.5 text-emerald-600 font-medium';
+                indicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> ${statusText}`;
+            } else {
+                indicator.className = 'flex items-center gap-1.5 text-amber-600 font-medium';
+                indicator.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> ${statusText}`;
+            }
+        }
+
+        async function initCloudSync() {
+            const hasValidCreds =
+                SUPABASE_URL &&
+                SUPABASE_ANON_KEY &&
+                !SUPABASE_URL.includes('YOUR_PROJECT_ID') &&
+                !SUPABASE_ANON_KEY.includes('YOUR_SUPABASE_ANON_KEY');
+
+            if (!hasValidCreds) {
+                updateStorageIndicator('Supabase Keys Pending (Local Mode)', false);
+                return;
+            }
+
+            try {
+                supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+                // 1. Fetch initial gradebook state from Supabase
+                const { data, error } = await supabaseClient
+                    .from(SUPABASE_TABLE)
+                    .select('payload')
+                    .eq('id', STATE_ROW_ID)
+                    .maybeSingle();
+
+                if (error) throw error;
+
+                if (data && data.payload) {
+                    appState = {
+                        settings: { ...DEFAULT_STATE.settings, ...(data.payload.settings || {}) },
+                        subjects: Array.isArray(data.payload.subjects) ? data.payload.subjects : [],
+                        grades: Array.isArray(data.payload.grades) ? data.payload.grades : []
+                    };
+                    localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+                } else {
+                    // Seed initial state row into Supabase if table is empty
+                    await supabaseClient
+                        .from(SUPABASE_TABLE)
+                        .upsert({ id: STATE_ROW_ID, payload: appState, updated_at: new Date().toISOString() });
+                }
+
+                isCloudConnected = true;
+                updateStorageIndicator('Supabase Cloud Live Sync', true);
+
+                populateStudentSubjectDropdown();
+                if (isAdminUnlocked) refreshAllAdminViews();
+                if (!document.getElementById('student-results-area').classList.contains('hidden')) {
+                    refreshStudentResult();
+                }
+
+                // 2. Subscribe to real-time Postgres changes across devices
+                supabaseClient
+                    .channel('gradebook-realtime-sync')
+                    .on(
+                        'postgres_changes',
+                        {
+                            event: '*',
+                            schema: 'public',
+                            table: SUPABASE_TABLE,
+                            filter: `id=eq.${STATE_ROW_ID}`
+                        },
+                        (payload) => {
+                            if (payload.new && payload.new.payload) {
+                                const incoming = payload.new.payload;
+                                appState = {
+                                    settings: { ...DEFAULT_STATE.settings, ...(incoming.settings || {}) },
+                                    subjects: Array.isArray(incoming.subjects) ? incoming.subjects : [],
+                                    grades: Array.isArray(incoming.grades) ? incoming.grades : []
+                                };
+                                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+
+                                populateStudentSubjectDropdown();
+                                if (isAdminUnlocked) refreshAllAdminViews();
+                                if (!document.getElementById('student-results-area').classList.contains('hidden')) {
+                                    refreshStudentResult();
+                                }
+                            }
+                        }
+                    )
+                    .subscribe();
+
+            } catch (err) {
+                console.error('Supabase initialization error:', err);
+                updateStorageIndicator('Offline / Local Cache Mode', false);
+            }
+        }
+
+        async function saveAppState() {
+            try {
+                // Always keep an immediate local backup
+                localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(appState));
+
+                // Push state to Supabase Postgres so students on Vercel see updates immediately
+                if (isCloudConnected && supabaseClient) {
+                    const { error } = await supabaseClient
+                        .from(SUPABASE_TABLE)
+                        .upsert({
+                            id: STATE_ROW_ID,
+                            payload: appState,
+                            updated_at: new Date().toISOString()
+                        });
+                    if (error) throw error;
+                }
+            } catch (err) {
+                console.error('Supabase sync error:', err);
+                showToast('Saved locally, but cloud sync encountered an error.', 'error');
+            }
+        }
+
+        /**
+         * CORE GRADING SCALE & NUMERICAL GRADE ENGINE (1.00 - 5.00 DIRECT INPUT)
+         */
+        const GRADE_STEPS = [1.00, 1.25, 1.50, 1.75, 2.00, 2.25, 2.50, 2.75, 3.00, 4.00, 5.00];
+
+        function snapToUniversityGrade(rawAvg) {
+            if (rawAvg === null || rawAvg === undefined || isNaN(rawAvg)) return null;
+            const n = Number(rawAvg);
+            if (n <= 1.125) return '1.00';
+            if (n <= 1.375) return '1.25';
+            if (n <= 1.625) return '1.50';
+            if (n <= 1.875) return '1.75';
+            if (n <= 2.125) return '2.00';
+            if (n <= 2.375) return '2.25';
+            if (n <= 2.625) return '2.50';
+            if (n <= 2.875) return '2.75';
+            if (n <= 3.50) return '3.00';
+            if (n <= 4.50) return '4.00';
+            return '5.00';
+        }
+
+        function getEquivalentPercentageRange(gradeStr) {
+            const map = {
+                '1.00': '98 – 100%',
+                '1.25': '95 – 97%',
+                '1.50': '92 – 94%',
+                '1.75': '89 – 91%',
+                '2.00': '86 – 88%',
+                '2.25': '83 – 85%',
+                '2.50': '80 – 82%',
+                '2.75': '77 – 79%',
+                '3.00': '75 – 76%',
+                '4.00': '70 – 74%',
+                '5.00': 'Below 70%'
+            };
+            return map[gradeStr] || '—';
+        }
+
+        function parseGradeInput(rawVal) {
+            if (rawVal === null || rawVal === undefined) return { valid: true, empty: true, value: '' };
+            const str = String(rawVal).trim().toUpperCase();
+            if (str === '') return { valid: true, empty: true, value: '' };
+
+            if (SPECIAL_STATUSES.includes(str)) {
+                return { valid: true, empty: false, isSpecial: true, value: str };
+            }
+
+            if (!/^\d+(\.\d+)?$/.test(str)) {
+                return { valid: false, error: 'Only numerical grades (1.00–5.00) or DROP, UW, OW, COMPLIED, INC are allowed.' };
+            }
+
+            const num = parseFloat(str);
+            if (num < 1.00 || num > 5.00) {
+                return { valid: false, error: 'Numerical grade must be between 1.00 and 5.00.' };
+            }
+
+            // Format cleanly to 2 decimal places (e.g., 1 -> "1.00", 1.5 -> "1.50")
+            return { valid: true, empty: false, isSpecial: false, numValue: num, value: num.toFixed(2) };
+        }
+
+        function computeRecordMetrics(record) {
+            const mParsed = parseGradeInput(record.midterm);
+            const fParsed = parseGradeInput(record.finalTerm);
+
+            const mWeight = (appState.settings.midtermWeight || 50) / 100;
+            const fWeight = (appState.settings.finalWeight || 50) / 100;
+
+            let midtermRange = '—';
+            if (!mParsed.empty && mParsed.valid && !mParsed.isSpecial) {
+                midtermRange = getEquivalentPercentageRange(snapToUniversityGrade(mParsed.numValue));
+            }
+
+            let finalRange = 'Pending';
+            if (!fParsed.empty && fParsed.valid) {
+                finalRange = fParsed.isSpecial ? fParsed.value : getEquivalentPercentageRange(snapToUniversityGrade(fParsed.numValue));
+            }
+
+            let rawWeightedGrade = null;
+            let semestralEq = '—';
+            let pctRangeDisplay = '—';
+            let statusCategory = 'PENDING';
+            let remarkLabel = 'In Progress';
+
+            if (!fParsed.empty && fParsed.isSpecial) {
+                semestralEq = fParsed.value;
+                statusCategory = fParsed.value === 'COMPLIED' ? 'PASSED' : 'SPECIAL';
+                remarkLabel = fParsed.value;
+            } else if (!mParsed.empty && mParsed.isSpecial && fParsed.empty) {
+                semestralEq = mParsed.value;
+                statusCategory = mParsed.value === 'COMPLIED' ? 'PASSED' : 'SPECIAL';
+                remarkLabel = mParsed.value;
+            } else if (!mParsed.empty && mParsed.isSpecial && !fParsed.empty && !fParsed.isSpecial) {
+                rawWeightedGrade = fParsed.numValue;
+                semestralEq = GRADE_STEPS.includes(fParsed.numValue) ? fParsed.value : snapToUniversityGrade(fParsed.numValue);
+                pctRangeDisplay = getEquivalentPercentageRange(snapToUniversityGrade(fParsed.numValue));
+                const numEq = Number(semestralEq);
+                statusCategory = numEq <= 3.00 ? 'PASSED' : (numEq <= 4.00 ? 'CONDITIONAL' : 'FAILED');
+                remarkLabel = numEq <= 3.00 ? 'Passed' : (numEq <= 4.00 ? 'Conditional' : 'Failed');
+            } else if (!mParsed.empty && !mParsed.isSpecial && fParsed.empty) {
+                rawWeightedGrade = mParsed.numValue;
+                semestralEq = GRADE_STEPS.includes(mParsed.numValue) ? mParsed.value : snapToUniversityGrade(mParsed.numValue);
+                pctRangeDisplay = getEquivalentPercentageRange(snapToUniversityGrade(mParsed.numValue));
+                statusCategory = 'MIDTERM_ONLY';
+                remarkLabel = 'Midterm Only';
+            } else if (!mParsed.empty && !mParsed.isSpecial && !fParsed.empty && !fParsed.isSpecial) {
+                rawWeightedGrade = Math.round(((mParsed.numValue * mWeight) + (fParsed.numValue * fWeight)) * 100) / 100;
+                semestralEq = snapToUniversityGrade(rawWeightedGrade);
+                pctRangeDisplay = getEquivalentPercentageRange(semestralEq);
+                const numEq = Number(semestralEq);
+                if (numEq <= 3.00) {
+                    statusCategory = 'PASSED';
+                    remarkLabel = 'Passed';
+                } else if (numEq === 4.00) {
+                    statusCategory = 'CONDITIONAL';
+                    remarkLabel = 'Conditional (4.00)';
+                } else {
+                    statusCategory = 'FAILED';
+                    remarkLabel = 'Failed';
+                }
+            }
+
+            return {
+                midtermDisplay: mParsed.empty ? '—' : mParsed.value,
+                midtermRange,
+                finalDisplay: fParsed.empty ? 'TBA' : fParsed.value,
+                finalRange,
+                isMidtermOnly: !mParsed.empty && fParsed.empty,
+                rawWeightedGrade,
+                pctRangeDisplay,
+                semestralEq,
+                statusCategory,
+                remarkLabel
+            };
+        }
+
+        function getBadgeStyle(val) {
+            const str = String(val).toUpperCase();
+            if (str === 'DROP' || str === 'UW') return 'bg-rose-100 text-rose-800 border-rose-200';
+            if (str === 'OW') return 'bg-slate-200 text-slate-800 border-slate-300';
+            if (str === 'INC') return 'bg-amber-100 text-amber-800 border-amber-200';
+            if (str === 'COMPLIED') return 'bg-sky-100 text-sky-800 border-sky-200';
+
+            const num = parseFloat(str);
+            if (!isNaN(num)) {
+                if (num <= 1.75) return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+                if (num <= 3.00) return 'bg-teal-50 text-teal-800 border-teal-200';
+                if (num === 4.00) return 'bg-amber-100 text-amber-800 border-amber-200';
+                if (num >= 5.00) return 'bg-rose-100 text-rose-800 border-rose-200';
+            }
+            return 'bg-slate-100 text-slate-600 border-slate-200';
+        }
+
+        /**
+         * PORTAL & NAVIGATION SWITCHING
+         */
+        function switchPortal(portal) {
+            currentPortal = portal;
+            const studentSec = document.getElementById('portal-student');
+            const adminSec = document.getElementById('portal-admin');
+            const btnStudent = document.getElementById('nav-btn-student');
+            const btnAdmin = document.getElementById('nav-btn-admin');
+
+            if (portal === 'student') {
+                studentSec.classList.remove('hidden');
+                adminSec.classList.add('hidden');
+
+                btnStudent.className = 'flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500 text-navy-950 shadow-xs';
+                btnAdmin.className = 'flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-700/60';
+                populateStudentSubjectDropdown();
+            } else {
+                studentSec.classList.add('hidden');
+                adminSec.classList.remove('hidden');
+
+                btnAdmin.className = 'flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all duration-200 bg-emerald-500 text-navy-950 shadow-xs';
+                btnStudent.className = 'flex items-center gap-2 px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all duration-200 text-slate-300 hover:text-white hover:bg-slate-700/60';
+
+                renderAdminAuthView();
+            }
+            lucide.createIcons();
+        }
+
+        function verifyAdminPin(e) {
+            e.preventDefault();
+            const input = document.getElementById('admin-pin-input').value.trim();
+            if (input === appState.settings.adminPin) {
+                isAdminUnlocked = true;
+                document.getElementById('admin-pin-input').value = '';
+                showToast('Instructor Dashboard unlocked.', 'success');
+                renderAdminAuthView();
+            } else {
+                showToast('Incorrect Security PIN.', 'error');
+            }
+        }
+
+        function lockAdminPortal() {
+            isAdminUnlocked = false;
+            renderAdminAuthView();
+            showToast('Instructor Dashboard locked.', 'info');
+        }
+
+        function renderAdminAuthView() {
+            const lockScreen = document.getElementById('admin-lock-screen');
+            const workspace = document.getElementById('admin-workspace');
+
+            if (isAdminUnlocked) {
+                lockScreen.classList.add('hidden');
+                workspace.classList.remove('hidden');
+                refreshAllAdminViews();
+            } else {
+                lockScreen.classList.remove('hidden');
+                workspace.classList.add('hidden');
+            }
+            lucide.createIcons();
+        }
+
+        function switchAdminTab(tabName) {
+            currentAdminTab = tabName;
+            const tabs = ['gradebook', 'subjects', 'bulk', 'backup'];
+            tabs.forEach(t => {
+                const panel = document.getElementById(`admin-tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (t === tabName) {
+                    panel.classList.remove('hidden');
+                    btn.className = 'admin-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-emerald-600 text-emerald-700 flex items-center gap-2 whitespace-nowrap';
+                } else {
+                    panel.classList.add('hidden');
+                    btn.className = 'admin-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-800 flex items-center gap-2 whitespace-nowrap';
+                }
+            });
+
+            if (tabName === 'bulk') populateBulkSubjectDropdown();
+            if (tabName === 'subjects') renderSubjectsList();
+            if (tabName === 'gradebook') renderDataTable();
+            lucide.createIcons();
+        }
+
+        /**
+         * PORTAL 1: STUDENT GRADE CONSULTATION LOGIC
+         */
+        function populateStudentSubjectDropdown() {
+            const select = document.getElementById('student-subject-filter');
+            if (!select) return;
+            const currentVal = select.value;
+            select.innerHTML = '<option value="ALL">All Subjects</option>';
+            appState.subjects.forEach(sub => {
+                const opt = document.createElement('option');
+                opt.value = sub.id;
+                opt.textContent = `${sub.code} (${sub.section})`;
+                select.appendChild(opt);
+            });
+            if ([...select.options].some(o => o.value === currentVal)) {
+                select.value = currentVal;
+            }
+        }
+
+        function handleStudentLookup(e) {
+            if (e) e.preventDefault();
+            refreshStudentResult();
+        }
+
+        function refreshStudentResult() {
+            const rawId = document.getElementById('student-id-input').value.trim();
+            const subjectFilter = document.getElementById('student-subject-filter').value;
+            const container = document.getElementById('student-results-area');
+
+            if (!rawId) {
+                container.classList.add('hidden');
+                return;
+            }
+
+            const matches = appState.grades.filter(g => {
+                const idMatch = g.studentId.toLowerCase() === rawId.toLowerCase();
+                const subMatch = subjectFilter === 'ALL' || g.subjectId === subjectFilter;
+                return idMatch && subMatch;
+            });
+
+            container.classList.remove('hidden');
+
+            if (matches.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-3xl border border-slate-200 p-8 sm:p-12 text-center shadow-xs">
+                        <div class="w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-4">
+                            <i data-lucide="file-search" class="w-7 h-7"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-slate-900">No Grade Records Found</h3>
+                        <p class="text-sm text-slate-500 max-w-md mx-auto mt-1">
+                            We couldn't find any encoded grades matching Student ID <span class="font-mono font-semibold text-slate-800">${escapeHTML(rawId)}</span>${subjectFilter !== 'ALL' ? ' for the selected subject' : ''}. Please double-check your ID number or contact your instructor.
+                        </p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const studentInfo = matches[0];
+            let totalWeightedUnits = 0;
+            let totalUnits = 0;
+
+            const rowsHTML = matches.map(rec => {
+                const sub = appState.subjects.find(s => s.id === rec.subjectId) || {
+                    code: 'N/A',
+                    title: 'Unknown Subject',
+                    section: rec.section || '—',
+                    units: 3,
+                    term: 'Current Term'
+                };
+                const metrics = computeRecordMetrics(rec);
+                const eqNum = parseFloat(metrics.semestralEq);
+
+                if (!isNaN(eqNum) && !metrics.isMidtermOnly) {
+                    totalWeightedUnits += eqNum * (sub.units || 3);
+                    totalUnits += (sub.units || 3);
+                }
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="py-4 px-5">
+                            <div class="font-bold text-slate-900 text-sm">${escapeHTML(sub.code)}</div>
+                            <div class="text-xs text-slate-500">${escapeHTML(sub.title)}</div>
+                            <span class="inline-block mt-1 text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHTML(rec.section || sub.section)} • ${sub.units} units</span>
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <div class="font-mono font-bold text-sm text-slate-800">${escapeHTML(String(metrics.midtermDisplay))}</div>
+                            ${!SPECIAL_STATUSES.includes(String(metrics.midtermDisplay)) && metrics.midtermDisplay !== '—'
+                                ? `<span class="text-[11px] font-mono text-slate-500">${metrics.midtermRange}</span>`
+                                : ''}
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            ${metrics.isMidtermOnly
+                                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-50 text-amber-700 border border-amber-200/80"><i data-lucide="clock" class="w-3 h-3"></i> Pending / TBA</span>`
+                                : `<div class="font-mono font-bold text-sm text-slate-800">${escapeHTML(String(metrics.finalDisplay))}</div>
+                                   ${!SPECIAL_STATUSES.includes(String(metrics.finalDisplay)) ? `<span class="text-[11px] font-mono text-slate-500">${metrics.finalRange}</span>` : ''}`
+                            }
+                        </td>
+                        <td class="py-4 px-4 text-center">
+                            <span class="font-mono font-semibold text-xs text-slate-600">
+                                ${escapeHTML(metrics.pctRangeDisplay)}
+                            </span>
+                        </td>
+                        <td class="py-4 px-5 text-center">
+                            <span class="inline-block font-mono font-extrabold text-sm px-3 py-1 rounded-xl border ${getBadgeStyle(metrics.semestralEq)}">
+                                ${escapeHTML(metrics.semestralEq)}
+                            </span>
+                            <div class="text-[11px] font-medium text-slate-500 mt-1">${escapeHTML(metrics.remarkLabel)}</div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const gwaDisplay = totalUnits > 0 ? (totalWeightedUnits / totalUnits).toFixed(2) : 'N/A (Tentative)';
+
+            container.innerHTML = `
+                <div id="student-result-card" class="bg-white rounded-3xl border border-slate-200/90 shadow-lg overflow-hidden">
+                    <!-- Student Identity Header -->
+                    <div class="p-6 sm:p-8 bg-slate-50/90 border-b border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div class="flex items-center gap-4">
+                            <div class="w-14 h-14 rounded-2xl bg-navy-900 text-emerald-400 flex items-center justify-center font-bold text-xl shrink-0 shadow-xs">
+                                ${escapeHTML(studentInfo.studentName.charAt(0).toUpperCase())}
+                            </div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 class="text-xl font-extrabold text-slate-900">${escapeHTML(studentInfo.studentName)}</h2>
+                                    <span class="px-2.5 py-0.5 rounded-lg bg-navy-900 text-white font-mono text-xs font-semibold">${escapeHTML(studentInfo.studentId)}</span>
+                                </div>
+                                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                                    Section: <strong class="text-slate-700">${escapeHTML(studentInfo.section || '—')}</strong> • Records Found: <strong class="text-slate-700">${matches.length}</strong>
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 self-start sm:self-center">
+                            <div class="bg-white px-4 py-2.5 rounded-2xl border border-slate-200 text-right">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">Computed GWA</span>
+                                <span class="font-mono font-extrabold text-base sm:text-lg text-emerald-700">${gwaDisplay}</span>
+                            </div>
+                            <button onclick="window.print()" class="p-3 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 transition no-print" title="Print Grade Slip">
+                                <i data-lucide="printer" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Responsive Grade Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-white border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                                    <th class="py-3.5 px-5">Subject / Course</th>
+                                    <th class="py-3.5 px-4 text-center">Midterm</th>
+                                    <th class="py-3.5 px-4 text-center">Final Term</th>
+                                    <th class="py-3.5 px-4 text-center">Eq. % Range</th>
+                                    <th class="py-3.5 px-5 text-center">Semestral Grade</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100">
+                                ${rowsHTML}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Consultation Footnote -->
+                    <div class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-500">
+                        <span>Weights applied: <strong>${appState.settings.midtermWeight}% Midterm</strong> / <strong>${appState.settings.finalWeight}% Final</strong></span>
+                        <span>Generated on ${new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}</span>
+                    </div>
+                </div>
+            `;
+            lucide.createIcons();
+        }
+
+        function toggleScaleReference() {
+            const body = document.getElementById('scale-reference-body');
+            const chevron = document.getElementById('scale-chevron');
+            body.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        /**
+         * PORTAL 2: ADMIN DASHBOARD, DATATABLE & SEARCHABLE DROPDOWNS
+         */
+        function refreshAllAdminViews() {
+            updateAdminKPIs();
+            populateSearchableDropdownLists();
+            renderDataTable();
+            renderSubjectsList();
+            populateBulkSubjectDropdown();
+            document.getElementById('header-weight-label').textContent = `${appState.settings.midtermWeight}/${appState.settings.finalWeight}`;
+        }
+
+        function updateAdminKPIs() {
+            document.getElementById('kpi-subjects').textContent = appState.subjects.length;
+            document.getElementById('kpi-records').textContent = appState.grades.length;
+
+            let midtermOnlyCount = 0;
+            let specialCount = 0;
+
+            appState.grades.forEach(g => {
+                const m = computeRecordMetrics(g);
+                if (m.isMidtermOnly) midtermOnlyCount++;
+                if (SPECIAL_STATUSES.includes(String(g.midterm).toUpperCase()) || SPECIAL_STATUSES.includes(String(g.finalTerm).toUpperCase())) {
+                    specialCount++;
+                }
+            });
+
+            document.getElementById('kpi-midterm-only').textContent = midtermOnlyCount;
+            document.getElementById('kpi-special').textContent = specialCount;
+        }
+
+        function toggleSearchableDropdown(type) {
+            const subMenu = document.getElementById('dropdown-subject-menu');
+            const stuMenu = document.getElementById('dropdown-student-menu');
+
+            if (type === 'subject') {
+                stuMenu.classList.add('hidden');
+                subMenu.classList.toggle('hidden');
+                if (!subMenu.classList.contains('hidden')) {
+                    document.getElementById('dropdown-subject-search').value = '';
+                    filterDropdownOptions('subject');
+                    document.getElementById('dropdown-subject-search').focus();
+                }
+            } else {
+                subMenu.classList.add('hidden');
+                stuMenu.classList.toggle('hidden');
+                if (!stuMenu.classList.contains('hidden')) {
+                    document.getElementById('dropdown-student-search').value = '';
+                    filterDropdownOptions('student');
+                    document.getElementById('dropdown-student-search').focus();
+                }
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const subContainer = document.getElementById('dropdown-subject-container');
+            const stuContainer = document.getElementById('dropdown-student-container');
+            if (subContainer && !subContainer.contains(e.target)) {
+                document.getElementById('dropdown-subject-menu').classList.add('hidden');
+            }
+            if (stuContainer && !stuContainer.contains(e.target)) {
+                document.getElementById('dropdown-student-menu').classList.add('hidden');
+            }
+        });
+
+        function populateSearchableDropdownLists() {
+            filterDropdownOptions('subject');
+            filterDropdownOptions('student');
+        }
+
+        function filterDropdownOptions(type) {
+            if (type === 'subject') {
+                const query = (document.getElementById('dropdown-subject-search')?.value || '').toLowerCase();
+                const list = document.getElementById('dropdown-subject-list');
+                if (!list) return;
+
+                let html = `
+                    <li onclick="selectDropdownFilter('subject', 'ALL', 'All Subjects / Classes')" class="px-3.5 py-2 hover:bg-emerald-50 cursor-pointer flex items-center justify-between ${dtState.subjectFilter === 'ALL' ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'text-slate-700'}">
+                        <span>All Subjects / Classes</span>
+                        <span class="text-xs text-slate-400 font-mono">${appState.grades.length}</span>
+                    </li>
+                `;
+
+                appState.subjects.forEach(sub => {
+                    const label = `${sub.code} — ${sub.title} (${sub.section})`;
+                    if (label.toLowerCase().includes(query)) {
+                        const count = appState.grades.filter(g => g.subjectId === sub.id).length;
+                        const active = dtState.subjectFilter === sub.id;
+                        html += `
+                            <li onclick="selectDropdownFilter('subject', '${sub.id}', '${escapeAttr(sub.code + ' (' + sub.section + ')')}')" class="px-3.5 py-2 hover:bg-emerald-50 cursor-pointer flex items-center justify-between ${active ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'text-slate-700'}">
+                                <div class="truncate pr-2">
+                                    <span class="font-mono font-bold text-xs">${escapeHTML(sub.code)}</span>
+                                    <span class="text-xs text-slate-500 ml-1">${escapeHTML(sub.title)} (${escapeHTML(sub.section)})</span>
+                                </div>
+                                <span class="text-xs text-slate-400 font-mono shrink-0">${count}</span>
+                            </li>
+                        `;
+                    }
+                });
+                list.innerHTML = html;
+            } else {
+                const query = (document.getElementById('dropdown-student-search')?.value || '').toLowerCase();
+                const list = document.getElementById('dropdown-student-list');
+                if (!list) return;
+
+                const uniqueStudentsMap = new Map();
+                appState.grades.forEach(g => {
+                    if (!uniqueStudentsMap.has(g.studentId)) {
+                        uniqueStudentsMap.set(g.studentId, g.studentName);
+                    }
+                });
+
+                let html = `
+                    <li onclick="selectDropdownFilter('student', 'ALL', 'All Students')" class="px-3.5 py-2 hover:bg-emerald-50 cursor-pointer ${dtState.studentFilter === 'ALL' ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'text-slate-700'}">
+                        All Students (${uniqueStudentsMap.size})
+                    </li>
+                `;
+
+                uniqueStudentsMap.forEach((name, id) => {
+                    const searchStr = `${id} ${name}`.toLowerCase();
+                    if (searchStr.includes(query)) {
+                        const active = dtState.studentFilter === id;
+                        html += `
+                            <li onclick="selectDropdownFilter('student', '${escapeAttr(id)}', '${escapeAttr(id + ' — ' + name)}')" class="px-3.5 py-2 hover:bg-emerald-50 cursor-pointer truncate ${active ? 'bg-emerald-50/70 font-semibold text-emerald-800' : 'text-slate-700'}">
+                                <span class="font-mono font-bold text-xs">${escapeHTML(id)}</span>
+                                <span class="text-xs text-slate-600 ml-1.5">${escapeHTML(name)}</span>
+                            </li>
+                        `;
+                    }
+                });
+                list.innerHTML = html;
+            }
+        }
+
+        function selectDropdownFilter(type, value, label) {
+            if (type === 'subject') {
+                dtState.subjectFilter = value;
+                document.getElementById('selected-subject-label').textContent = label;
+                document.getElementById('dropdown-subject-menu').classList.add('hidden');
+            } else {
+                dtState.studentFilter = value;
+                document.getElementById('selected-student-label').textContent = label;
+                document.getElementById('dropdown-student-menu').classList.add('hidden');
+            }
+            dtState.currentPage = 1;
+            renderDataTable();
+        }
+
+        function handleTableSearch() {
+            dtState.searchQuery = document.getElementById('dt-search-input').value.trim().toLowerCase();
+            dtState.currentPage = 1;
+            renderDataTable();
+        }
+
+        function changePageSize() {
+            dtState.pageSize = parseInt(document.getElementById('dt-page-size').value, 10) || 10;
+            dtState.currentPage = 1;
+            renderDataTable();
+        }
+
+        function sortTable(column) {
+            if (dtState.sortBy === column) {
+                dtState.sortDir = dtState.sortDir === 'asc' ? 'desc' : 'asc';
+            } else {
+                dtState.sortBy = column;
+                dtState.sortDir = 'asc';
+            }
+            renderDataTable();
+        }
+
+        function getFilteredSortedGrades() {
+            return appState.grades
+                .map(g => {
+                    const sub = appState.subjects.find(s => s.id === g.subjectId) || { code: 'N/A', title: 'Unassigned', section: '' };
+                    const metrics = computeRecordMetrics(g);
+                    return { ...g, subjectCode: sub.code, subjectTitle: sub.title, subjectSection: sub.section, metrics };
+                })
+                .filter(item => {
+                    if (dtState.subjectFilter !== 'ALL' && item.subjectId !== dtState.subjectFilter) return false;
+                    if (dtState.studentFilter !== 'ALL' && item.studentId !== dtState.studentFilter) return false;
+                    if (dtState.searchQuery) {
+                        const hay = `${item.studentId} ${item.studentName} ${item.section} ${item.subjectCode} ${item.subjectTitle} ${item.midterm} ${item.finalTerm} ${item.metrics.semestralEq}`.toLowerCase();
+                        if (!hay.includes(dtState.searchQuery)) return false;
+                    }
+                    return true;
+                })
+                .sort((a, b) => {
+                    let valA = a[dtState.sortBy] ?? '';
+                    let valB = b[dtState.sortBy] ?? '';
+                    if (dtState.sortBy === 'midterm' || dtState.sortBy === 'finalTerm') {
+                        const numA = parseFloat(valA);
+                        const numB = parseFloat(valB);
+                        if (!isNaN(numA) && !isNaN(numB)) {
+                            return dtState.sortDir === 'asc' ? numA - numB : numB - numA;
+                        }
+                    }
+                    valA = String(valA).toLowerCase();
+                    valB = String(valB).toLowerCase();
+                    if (valA < valB) return dtState.sortDir === 'asc' ? -1 : 1;
+                    if (valA > valB) return dtState.sortDir === 'asc' ? 1 : -1;
+                    return 0;
+                });
+        }
+
+        function renderDataTable() {
+            const tbody = document.getElementById('dt-tbody');
+            const infoText = document.getElementById('dt-info-text');
+            const paginationContainer = document.getElementById('dt-pagination-controls');
+
+            const filtered = getFilteredSortedGrades();
+            const totalItems = filtered.length;
+            const totalPages = Math.max(1, Math.ceil(totalItems / dtState.pageSize));
+            if (dtState.currentPage > totalPages) dtState.currentPage = totalPages;
+
+            const startIdx = (dtState.currentPage - 1) * dtState.pageSize;
+            const endIdx = Math.min(startIdx + dtState.pageSize, totalItems);
+            const pageItems = filtered.slice(startIdx, endIdx);
+
+            if (totalItems === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="py-12 px-4 text-center text-slate-400">
+                            <div class="flex flex-col items-center">
+                                <i data-lucide="inbox" class="w-8 h-8 mb-2 text-slate-300"></i>
+                                <p class="text-sm font-medium text-slate-600">No matching grade records found</p>
+                                <p class="text-xs mt-0.5">Add a subject first, then click "Encode Grade" or use "Bulk Import by Subject".</p>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            } else {
+                tbody.innerHTML = pageItems.map(row => {
+                    const m = row.metrics;
+                    return `
+                        <tr class="hover:bg-slate-50/90 transition">
+                            <td class="py-3.5 px-4 font-mono font-semibold text-xs text-slate-800 whitespace-nowrap">${escapeHTML(row.studentId)}</td>
+                            <td class="py-3.5 px-4 font-medium text-slate-900">${escapeHTML(row.studentName)}</td>
+                            <td class="py-3.5 px-4">
+                                <span class="font-mono font-bold text-xs text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded">${escapeHTML(row.subjectCode)}</span>
+                                <span class="text-xs text-slate-500 block sm:inline sm:ml-1.5">${escapeHTML(row.section || row.subjectSection)}</span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs">
+                                <span class="font-bold text-slate-800">${escapeHTML(String(m.midtermDisplay))}</span>
+                                ${!SPECIAL_STATUSES.includes(String(m.midtermDisplay)) && m.midtermDisplay !== '—'
+                                    ? `<span class="text-slate-400 block text-[10px]">${m.midtermRange}</span>` : ''}
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs">
+                                ${m.isMidtermOnly
+                                    ? `<span class="px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-sans font-semibold">Midterm Only</span>`
+                                    : `<span class="font-bold text-slate-800">${escapeHTML(String(m.finalDisplay))}</span>
+                                       ${!SPECIAL_STATUSES.includes(String(m.finalDisplay)) ? `<span class="text-slate-400 block text-[10px]">${m.finalRange}</span>` : ''}`
+                                }
+                            </td>
+                            <td class="py-3.5 px-4 text-center font-mono text-xs text-slate-600">
+                                ${escapeHTML(m.pctRangeDisplay)}
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="inline-block font-mono font-bold text-xs px-2.5 py-1 rounded-lg border ${getBadgeStyle(m.semestralEq)}">
+                                    ${escapeHTML(m.semestralEq)}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <button onclick="openGradeModal('${row.id}')" class="p-1.5 text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 rounded-lg transition" title="Edit Grade">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button onclick="deleteGradeRecord('${row.id}')" class="p-1.5 text-slate-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition" title="Delete Record">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            infoText.textContent = totalItems === 0
+                ? 'Showing 0 to 0 of 0 entries'
+                : `Showing ${startIdx + 1} to ${endIdx} of ${totalItems} entries`;
+
+            let pagHTML = `
+                <button onclick="goToPage(${dtState.currentPage - 1})" ${dtState.currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium">
+                    Prev
+                </button>
+            `;
+
+            for (let p = 1; p <= totalPages; p++) {
+                if (totalPages > 7 && Math.abs(p - dtState.currentPage) > 2 && p !== 1 && p !== totalPages) {
+                    if (p === 2 || p === totalPages - 1) pagHTML += `<span class="px-1 text-slate-400">…</span>`;
+                    continue;
+                }
+                const active = p === dtState.currentPage;
+                pagHTML += `
+                    <button onclick="goToPage(${p})" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-navy-900 text-white' : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-100'}">
+                        ${p}
+                    </button>
+                `;
+            }
+
+            pagHTML += `
+                <button onclick="goToPage(${dtState.currentPage + 1})" ${dtState.currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-xs font-medium">
+                    Next
+                </button>
+            `;
+            paginationContainer.innerHTML = pagHTML;
+            lucide.createIcons();
+        }
+
+        function goToPage(page) {
+            dtState.currentPage = page;
+            renderDataTable();
+        }
+
+        /**
+         * ENCODE / EDIT SINGLE GRADE MODAL LOGIC
+         */
+        function openGradeModal(gradeId = null) {
+            if (appState.subjects.length === 0) {
+                showToast('Please create at least one subject first.', 'error');
+                switchAdminTab('subjects');
+                return;
+            }
+
+            const subSelect = document.getElementById('modal-grade-subject');
+            subSelect.innerHTML = appState.subjects.map(s =>
+                `<option value="${s.id}">${escapeHTML(s.code)} — ${escapeHTML(s.title)} (${escapeHTML(s.section)})</option>`
+            ).join('');
+
+            if (gradeId) {
+                const rec = appState.grades.find(g => g.id === gradeId);
+                if (!rec) return;
+                document.getElementById('grade-modal-title').textContent = 'Edit Student Grade';
+                document.getElementById('grade-record-id').value = rec.id;
+                subSelect.value = rec.subjectId;
+                document.getElementById('modal-student-id').value = rec.studentId;
+                document.getElementById('modal-student-name').value = rec.studentName;
+                document.getElementById('modal-student-section').value = rec.section || '';
+                document.getElementById('modal-midterm-input').value = rec.midterm;
+                document.getElementById('modal-final-input').value = rec.finalTerm || '';
+            } else {
+                document.getElementById('grade-modal-title').textContent = 'Encode Student Grade';
+                document.getElementById('grade-record-id').value = '';
+                if (dtState.subjectFilter !== 'ALL') subSelect.value = dtState.subjectFilter;
+                const defaultSub = appState.subjects.find(s => s.id === subSelect.value);
+                document.getElementById('modal-student-id').value = '';
+                document.getElementById('modal-student-name').value = '';
+                document.getElementById('modal-student-section').value = defaultSub ? defaultSub.section : '';
+                document.getElementById('modal-midterm-input').value = '';
+                document.getElementById('modal-final-input').value = '';
+            }
+
+            updateLiveGradePreview();
+            openModal('grade-modal');
+        }
+
+        function setGradeFieldStatus(inputId, statusCode) {
+            const el = document.getElementById(inputId);
+            el.value = statusCode;
+            updateLiveGradePreview();
+        }
+
+        function updateLiveGradePreview() {
+            const mRaw = document.getElementById('modal-midterm-input').value;
+            const fRaw = document.getElementById('modal-final-input').value;
+
+            const mParsed = parseGradeInput(mRaw);
+            const fParsed = parseGradeInput(fRaw);
+
+            const mLabel = document.getElementById('preview-midterm-eq');
+            const fLabel = document.getElementById('preview-final-eq');
+            const semBadge = document.getElementById('preview-semestral-badge');
+            const semDesc = document.getElementById('preview-semestral-desc');
+
+            if (!mParsed.valid) {
+                mLabel.textContent = 'Invalid';
+                mLabel.className = 'text-xs font-mono font-bold text-rose-600';
+            } else if (mParsed.empty) {
+                mLabel.textContent = '—';
+            } else {
+                mLabel.textContent = mParsed.isSpecial ? mParsed.value : getEquivalentPercentageRange(snapToUniversityGrade(mParsed.numValue));
+                mLabel.className = 'text-xs font-mono font-bold text-emerald-700';
+            }
+
+            if (!fParsed.valid) {
+                fLabel.textContent = 'Invalid';
+                fLabel.className = 'text-xs font-mono font-bold text-rose-600';
+            } else if (fParsed.empty) {
+                fLabel.textContent = 'Pending';
+                fLabel.className = 'text-xs font-mono font-medium text-amber-600';
+            } else {
+                fLabel.textContent = fParsed.isSpecial ? fParsed.value : getEquivalentPercentageRange(snapToUniversityGrade(fParsed.numValue));
+                fLabel.className = 'text-xs font-mono font-bold text-emerald-700';
+            }
+
+            if (!mParsed.valid || !fParsed.valid) {
+                semBadge.textContent = 'Invalid Input';
+                semDesc.textContent = mParsed.error || fParsed.error;
+                return;
+            }
+
+            const metrics = computeRecordMetrics({ midterm: mRaw, finalTerm: fRaw });
+            semBadge.textContent = metrics.semestralEq;
+            semDesc.textContent = metrics.pctRangeDisplay !== '—'
+                ? `Eq: ${metrics.pctRangeDisplay} • ${metrics.remarkLabel}`
+                : metrics.remarkLabel;
+        }
+
+        function handleSaveGrade(e) {
+            e.preventDefault();
+            const recordId = document.getElementById('grade-record-id').value;
+            const subjectId = document.getElementById('modal-grade-subject').value;
+            const studentId = document.getElementById('modal-student-id').value.trim();
+            const studentName = document.getElementById('modal-student-name').value.trim();
+            const section = document.getElementById('modal-student-section').value.trim();
+            const midtermRaw = document.getElementById('modal-midterm-input').value.trim().toUpperCase();
+            const finalRaw = document.getElementById('modal-final-input').value.trim().toUpperCase();
+
+            const mParsed = parseGradeInput(midtermRaw);
+            const fParsed = parseGradeInput(finalRaw);
+
+            if (!mParsed.valid || mParsed.empty) {
+                showToast(mParsed.error || 'Midterm grade or status is required.', 'error');
+                return;
+            }
+            if (!fParsed.valid) {
+                showToast(fParsed.error, 'error');
+                return;
+            }
+
+            const midtermVal = mParsed.isSpecial ? mParsed.value : mParsed.value;
+            const finalVal = fParsed.empty ? '' : (fParsed.isSpecial ? fParsed.value : fParsed.value);
+
+            if (recordId) {
+                const idx = appState.grades.findIndex(g => g.id === recordId);
+                if (idx !== -1) {
+                    appState.grades[idx] = {
+                        ...appState.grades[idx],
+                        subjectId,
+                        studentId,
+                        studentName,
+                        section,
+                        midterm: midtermVal,
+                        finalTerm: finalVal
+                    };
+                }
+                showToast('Grade record updated.', 'success');
+            } else {
+                const existingIdx = appState.grades.findIndex(g => g.subjectId === subjectId && g.studentId.toLowerCase() === studentId.toLowerCase());
+                if (existingIdx !== -1) {
+                    appState.grades[existingIdx] = {
+                        ...appState.grades[existingIdx],
+                        studentName,
+                        section,
+                        midterm: midtermVal,
+                        finalTerm: finalVal
+                    };
+                    showToast('Existing student record in this subject updated.', 'info');
+                } else {
+                    appState.grades.unshift({
+                        id: 'gr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                        subjectId,
+                        studentId,
+                        studentName,
+                        section,
+                        midterm: midtermVal,
+                        finalTerm: finalVal
+                    });
+                    showToast('New grade record encoded.', 'success');
+                }
+            }
+
+            saveAppState();
+            closeModal('grade-modal');
+            refreshAllAdminViews();
+        }
+
+        function deleteGradeRecord(id) {
+            appState.grades = appState.grades.filter(g => g.id !== id);
+            saveAppState();
+            refreshAllAdminViews();
+            showToast('Grade record deleted.', 'info');
+        }
+
+        /**
+         * SUBJECTS / CLASSES MANAGEMENT
+         */
+        function renderSubjectsList() {
+            const container = document.getElementById('subjects-list-container');
+            if (!container) return;
+
+            if (appState.subjects.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white p-8 rounded-2xl border border-slate-200 text-center text-slate-500 text-sm">
+                        No subjects created yet. Add your first class using the form on the left.
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = appState.subjects.map(sub => {
+                const studentCount = appState.grades.filter(g => g.subjectId === sub.id).length;
+                return `
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-xs px-2.5 py-1 rounded-lg bg-navy-900 text-emerald-400">${escapeHTML(sub.code)}</span>
+                                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700">${escapeHTML(sub.section)}</span>
+                                <span class="text-xs text-slate-400">${sub.units} Units</span>
+                            </div>
+                            <h4 class="font-bold text-slate-900 text-base mt-2">${escapeHTML(sub.title)}</h4>
+                            <p class="text-xs text-slate-500 mt-0.5">${escapeHTML(sub.term)} • <strong>${studentCount}</strong> enrolled grade records</p>
+                        </div>
+                        <div class="flex items-center gap-2 self-end sm:self-center">
+                            <button onclick="editSubject('${sub.id}')" class="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit
+                            </button>
+                            <button onclick="deleteSubject('${sub.id}')" class="px-3 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold flex items-center gap-1.5">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function handleSaveSubject(e) {
+            e.preventDefault();
+            const editId = document.getElementById('subject-edit-id').value;
+            const code = document.getElementById('subject-code-input').value.trim().toUpperCase();
+            const title = document.getElementById('subject-title-input').value.trim();
+            const section = document.getElementById('subject-section-input').value.trim();
+            const units = parseInt(document.getElementById('subject-units-input').value, 10) || 3;
+            const term = document.getElementById('subject-term-input').value.trim();
+
+            if (editId) {
+                const idx = appState.subjects.findIndex(s => s.id === editId);
+                if (idx !== -1) {
+                    appState.subjects[idx] = { ...appState.subjects[idx], code, title, section, units, term };
+                }
+                showToast('Subject updated.', 'success');
+            } else {
+                appState.subjects.push({
+                    id: 'sub-' + Date.now(),
+                    code,
+                    title,
+                    section,
+                    units,
+                    term
+                });
+                showToast(`Subject ${code} (${section}) added.`, 'success');
+            }
+
+            resetSubjectForm();
+            saveAppState();
+            refreshAllAdminViews();
+        }
+
+        function editSubject(id) {
+            const sub = appState.subjects.find(s => s.id === id);
+            if (!sub) return;
+            document.getElementById('subject-form-title').textContent = 'Edit Subject / Class';
+            document.getElementById('subject-edit-id').value = sub.id;
+            document.getElementById('subject-code-input').value = sub.code;
+            document.getElementById('subject-title-input').value = sub.title;
+            document.getElementById('subject-section-input').value = sub.section;
+            document.getElementById('subject-units-input').value = sub.units;
+            document.getElementById('subject-term-input').value = sub.term;
+            document.getElementById('subject-cancel-edit-btn').classList.remove('hidden');
+        }
+
+        function resetSubjectForm() {
+            document.getElementById('subject-form-title').textContent = 'Add New Subject / Class';
+            document.getElementById('subject-edit-id').value = '';
+            document.getElementById('subject-code-input').value = '';
+            document.getElementById('subject-title-input').value = '';
+            document.getElementById('subject-section-input').value = '';
+            document.getElementById('subject-units-input').value = '3';
+            document.getElementById('subject-cancel-edit-btn').classList.add('hidden');
+        }
+
+        function deleteSubject(id) {
+            appState.subjects = appState.subjects.filter(s => s.id !== id);
+            appState.grades = appState.grades.filter(g => g.subjectId !== id);
+            if (dtState.subjectFilter === id) {
+                dtState.subjectFilter = 'ALL';
+                document.getElementById('selected-subject-label').textContent = 'All Subjects / Classes';
+            }
+            saveAppState();
+            refreshAllAdminViews();
+            showToast('Subject and its associated grades removed.', 'info');
+        }
+
+        /**
+         * SUBJECT-SPECIFIC BULK IMPORT ENGINE
+         */
+        function populateBulkSubjectDropdown() {
+            const select = document.getElementById('bulk-subject-select');
+            if (!select) return;
+            if (appState.subjects.length === 0) {
+                select.innerHTML = '<option value="">No subjects available — add one first</option>';
+                return;
+            }
+            select.innerHTML = appState.subjects.map(s =>
+                `<option value="${s.id}">${escapeHTML(s.code)} — ${escapeHTML(s.title)} (${escapeHTML(s.section)})</option>`
+            ).join('');
+        }
+
+        function downloadSubjectTemplate() {
+            const subId = document.getElementById('bulk-subject-select').value;
+            const sub = appState.subjects.find(s => s.id === subId);
+            const sec = sub ? sub.section : 'BSCS-3A';
+            const codeSlug = sub ? sub.code.replace(/\s+/g, '_') : 'SUBJECT';
+
+            const existingRows = appState.grades.filter(g => g.subjectId === subId);
+            let csv = 'Student_ID,Student_Name,Section,Midterm,Final\n';
+            if (existingRows.length > 0) {
+                existingRows.forEach(r => {
+                    csv += `${r.studentId},"${r.studentName}",${r.section || sec},${r.midterm},${r.finalTerm}\n`;
+                });
+            } else {
+                csv += `2024-00201,"Sample Student One",${sec},1.25,1.00\n`;
+                csv += `2024-00202,"Sample Student Two",${sec},2.25,\n`;
+            }
+
+            triggerDownload(csv, `${codeSlug}_${sec}_Template.csv`, 'text/csv;charset=utf-8;');
+            showToast('Subject CSV template downloaded.', 'success');
+        }
+
+        function handleBulkFileUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                document.getElementById('bulk-csv-textarea').value = evt.target.result;
+                parseBulkCSVPreview();
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function parseBulkCSVPreview() {
+            const subjectId = document.getElementById('bulk-subject-select').value;
+            if (!subjectId) {
+                showToast('Please select a target subject first.', 'error');
+                return;
+            }
+            const sub = appState.subjects.find(s => s.id === subjectId);
+            const rawText = document.getElementById('bulk-csv-textarea').value.trim();
+            if (!rawText) {
+                showToast('Please upload a CSV file or paste CSV rows first.', 'error');
+                return;
+            }
+
+            const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== '');
+            stagedBulkRows = [];
+            let errorCount = 0;
+
+            lines.forEach((line, idx) => {
+                const cols = parseCSVLine(line);
+                if (idx === 0 && cols[0].toLowerCase().includes('student')) return;
+                if (cols.length < 2) return;
+
+                const studentId = cols[0] || '';
+                const studentName = cols[1] || '';
+                const section = cols[2] || (sub ? sub.section : '');
+                const midtermRaw = (cols[3] || '').toUpperCase();
+                const finalRaw = (cols[4] || '').toUpperCase();
+
+                const mParsed = parseGradeInput(midtermRaw);
+                const fParsed = parseGradeInput(finalRaw);
+
+                const isValid = studentId !== '' && studentName !== '' && mParsed.valid && !mParsed.empty && fParsed.valid;
+                if (!isValid) errorCount++;
+
+                stagedBulkRows.push({
+                    studentId,
+                    studentName,
+                    section,
+                    midterm: mParsed.isSpecial ? mParsed.value : mParsed.value,
+                    finalTerm: fParsed.empty ? '' : (fParsed.isSpecial ? fParsed.value : fParsed.value),
+                    isValid,
+                    errorMsg: !isValid ? (mParsed.error || fParsed.error || 'Missing ID/Name/Midterm') : 'Ready'
+                });
+            });
+
+            if (stagedBulkRows.length === 0) {
+                showToast('No parseable rows detected.', 'error');
+                return;
+            }
+
+            const validRows = stagedBulkRows.filter(r => r.isValid);
+            document.getElementById('bulk-preview-count').textContent = `${validRows.length} of ${stagedBulkRows.length}`;
+
+            const tbody = document.getElementById('bulk-preview-tbody');
+            tbody.innerHTML = stagedBulkRows.map(r => {
+                const m = r.isValid ? computeRecordMetrics(r) : { semestralEq: 'ERR' };
+                return `
+                    <tr class="${r.isValid ? 'bg-white' : 'bg-rose-50/70'}">
+                        <td class="py-2 px-3 font-mono font-semibold">${escapeHTML(r.studentId)}</td>
+                        <td class="py-2 px-3">${escapeHTML(r.studentName)}</td>
+                        <td class="py-2 px-3">${escapeHTML(r.section)}</td>
+                        <td class="py-2 px-3 text-center font-mono">${escapeHTML(String(r.midterm || '—'))}</td>
+                        <td class="py-2 px-3 text-center font-mono">${escapeHTML(String(r.finalTerm || 'TBA'))}</td>
+                        <td class="py-2 px-3 text-center font-mono font-bold">${escapeHTML(m.semestralEq)}</td>
+                        <td class="py-2 px-3">
+                            ${r.isValid
+                                ? `<span class="text-emerald-700 font-semibold">Valid</span>`
+                                : `<span class="text-rose-700 font-semibold">${escapeHTML(r.errorMsg)}</span>`}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            document.getElementById('bulk-preview-container').classList.remove('hidden');
+            if (errorCount > 0) {
+                showToast(`${errorCount} row(s) have invalid values and will be skipped.`, 'info');
+            }
+        }
+
+        function cancelBulkPreview() {
+            stagedBulkRows = [];
+            document.getElementById('bulk-preview-container').classList.add('hidden');
+        }
+
+        function commitBulkImport() {
+            const subjectId = document.getElementById('bulk-subject-select').value;
+            const validRows = stagedBulkRows.filter(r => r.isValid);
+            if (!subjectId || validRows.length === 0) {
+                showToast('No valid rows to import.', 'error');
+                return;
+            }
+
+            let added = 0;
+            let updated = 0;
+
+            validRows.forEach(row => {
+                const existingIdx = appState.grades.findIndex(
+                    g => g.subjectId === subjectId && g.studentId.toLowerCase() === row.studentId.toLowerCase()
+                );
+
+                if (existingIdx !== -1) {
+                    appState.grades[existingIdx] = {
+                        ...appState.grades[existingIdx],
+                        studentName: row.studentName,
+                        section: row.section,
+                        midterm: row.midterm,
+                        finalTerm: row.finalTerm
+                    };
+                    updated++;
+                } else {
+                    appState.grades.unshift({
+                        id: 'gr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+                        subjectId,
+                        studentId: row.studentId,
+                        studentName: row.studentName,
+                        section: row.section,
+                        midterm: row.midterm,
+                        finalTerm: row.finalTerm
+                    });
+                    added++;
+                }
+            });
+
+            saveAppState();
+            cancelBulkPreview();
+            document.getElementById('bulk-csv-textarea').value = '';
+            refreshAllAdminViews();
+            switchAdminTab('gradebook');
+            showToast(`Bulk import complete: ${added} added, ${updated} updated.`, 'success');
+        }
+
+        /**
+         * EXPORT, JSON BACKUP & RESTORE
+         */
+        function exportFilteredCSV() {
+            const rows = getFilteredSortedGrades();
+            if (rows.length === 0) {
+                showToast('No rows to export.', 'error');
+                return;
+            }
+            let csv = 'Student_ID,Student_Name,Subject_Code,Section,Midterm,Final_Term,Eq_Pct_Range,Semestral_Grade,Remarks\n';
+            rows.forEach(r => {
+                const m = r.metrics;
+                csv += `"${r.studentId}","${r.studentName}","${r.subjectCode}","${r.section}","${r.midterm}","${r.finalTerm}","${m.pctRangeDisplay}","${m.semestralEq}","${m.remarkLabel}"\n`;
+            });
+            triggerDownload(csv, `Gradebook_Export_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+            showToast(`Exported ${rows.length} grade records to CSV.`, 'success');
+        }
+
+        function exportAllGradesCSV() {
+            if (appState.grades.length === 0) {
+                showToast('No grade records available to export.', 'error');
+                return;
+            }
+            let csv = 'Student_ID,Student_Name,Subject_Code,Subject_Title,Section,Midterm,Final_Term,Eq_Pct_Range,Semestral_Grade,Remarks\n';
+            appState.grades.forEach(g => {
+                const sub = appState.subjects.find(s => s.id === g.subjectId) || { code: 'N/A', title: '', section: '' };
+                const m = computeRecordMetrics(g);
+                csv += `"${g.studentId}","${g.studentName}","${sub.code}","${sub.title}","${g.section || sub.section}","${g.midterm}","${g.finalTerm}","${m.pctRangeDisplay}","${m.semestralEq}","${m.remarkLabel}"\n`;
+            });
+            triggerDownload(csv, `Master_Gradebook_${new Date().toISOString().slice(0, 10)}.csv`, 'text/csv;charset=utf-8;');
+            showToast('Master CSV exported.', 'success');
+        }
+
+        function downloadFullBackupJSON() {
+            const backupPayload = {
+                exportedAt: new Date().toISOString(),
+                app: 'AcadConsult',
+                version: 1,
+                data: appState
+            };
+            triggerDownload(
+                JSON.stringify(backupPayload, null, 2),
+                `AcadConsult_Backup_${new Date().toISOString().slice(0, 10)}.json`,
+                'application/json'
+            );
+            showToast('Full JSON system backup downloaded.', 'success');
+        }
+
+        function restoreBackupJSON(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(evt) {
+                try {
+                    const parsed = JSON.parse(evt.target.result);
+                    const restored = parsed.data ? parsed.data : parsed;
+                    if (!Array.isArray(restored.subjects) || !Array.isArray(restored.grades)) {
+                        throw new Error('Invalid backup structure.');
+                    }
+                    appState = {
+                        settings: { ...DEFAULT_STATE.settings, ...(restored.settings || {}) },
+                        subjects: restored.subjects,
+                        grades: restored.grades
+                    };
+                    saveAppState();
+                    populateStudentSubjectDropdown();
+                    refreshAllAdminViews();
+                    showToast('System backup restored successfully!', 'success');
+                } catch (err) {
+                    showToast('Failed to restore backup: Invalid JSON file.', 'error');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        }
+
+        function executeResetDemo() {
+            const currentSettings = { ...appState.settings };
+            appState = {
+                settings: currentSettings,
+                subjects: [],
+                grades: []
+            };
+            saveAppState();
+            closeModal('reset-confirm-modal');
+            populateStudentSubjectDropdown();
+            refreshAllAdminViews();
+            showToast('All subjects and grade records have been truncated.', 'info');
+        }
+
+        function triggerDownload(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * SETTINGS & MODAL HELPERS
+         */
+        function openModal(id) {
+            if (id === 'settings-modal') {
+                document.getElementById('setting-midterm-weight').value = appState.settings.midtermWeight;
+                document.getElementById('setting-final-weight').value = appState.settings.finalWeight;
+                document.getElementById('setting-admin-pin').value = appState.settings.adminPin;
+            }
+            document.getElementById(id).classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+
+        function syncWeights(changed) {
+            const mInput = document.getElementById('setting-midterm-weight');
+            const fInput = document.getElementById('setting-final-weight');
+            if (changed === 'midterm') {
+                const m = Math.min(100, Math.max(0, parseInt(mInput.value, 10) || 0));
+                fInput.value = 100 - m;
+            } else {
+                const f = Math.min(100, Math.max(0, parseInt(fInput.value, 10) || 0));
+                mInput.value = 100 - f;
+            }
+        }
+
+        function saveSystemSettings(e) {
+            e.preventDefault();
+            const m = parseInt(document.getElementById('setting-midterm-weight').value, 10);
+            const f = parseInt(document.getElementById('setting-final-weight').value, 10);
+            const pin = document.getElementById('setting-admin-pin').value.trim();
+
+            if (m + f !== 100) {
+                showToast('Midterm and Final weights must total 100%.', 'error');
+                return;
+            }
+            if (!pin) {
+                showToast('Security PIN cannot be empty.', 'error');
+                return;
+            }
+
+            appState.settings.midtermWeight = m;
+            appState.settings.finalWeight = f;
+            appState.settings.adminPin = pin;
+            saveAppState();
+            closeModal('settings-modal');
+            refreshAllAdminViews();
+            showToast('Grading weights & PIN updated.', 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-navy-900 text-white border-emerald-500/50',
+                error: 'bg-rose-950 text-white border-rose-500/50',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+
+            const iconNames = {
+                success: 'check-circle-2',
+                error: 'alert-circle',
+                info: 'info'
+            };
+
+            const iconColors = {
+                success: 'text-emerald-400',
+                error: 'text-rose-400',
+                info: 'text-sky-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium fade-in ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i data-lucide="${iconNames[type] || 'info'}" class="w-4 h-4 shrink-0 ${iconColors[type] || 'text-sky-400'}"></i>
+                <span class="flex-grow">${escapeHTML(message)}</span>
+            `;
+
+            container.appendChild(toast);
+            lucide.createIcons();
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(6px)';
+                toast.style.transition = 'all 0.2s ease';
+                setTimeout(() => toast.remove(), 220);
+            }, 3400);
+        }
+
+        function escapeHTML(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(str) {
+            return String(str ?? '').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+
+        // Expose functions globally for inline HTML event attributes
+        Object.assign(window, {
+            switchPortal,
+            verifyAdminPin,
+            lockAdminPortal,
+            handleStudentLookup,
+            refreshStudentResult,
+            toggleScaleReference,
+            switchAdminTab,
+            toggleSearchableDropdown,
+            filterDropdownOptions,
+            selectDropdownFilter,
+            handleTableSearch,
+            changePageSize,
+            sortTable,
+            goToPage,
+            openGradeModal,
+            setGradeFieldStatus,
+            updateLiveGradePreview,
+            handleSaveGrade,
+            deleteGradeRecord,
+            handleSaveSubject,
+            editSubject,
+            resetSubjectForm,
+            deleteSubject,
+            downloadSubjectTemplate,
+            handleBulkFileUpload,
+            parseBulkCSVPreview,
+            cancelBulkPreview,
+            commitBulkImport,
+            exportFilteredCSV,
+            exportAllGradesCSV,
+            downloadFullBackupJSON,
+            restoreBackupJSON,
+            executeResetDemo,
+            openModal,
+            closeModal,
+            syncWeights,
+            saveSystemSettings
+        });
+
+        // Initialize Application & Cloud Connection on Load
+        window.addEventListener('DOMContentLoaded', () => {
+            populateStudentSubjectDropdown();
+            lucide.createIcons();
+            initCloudSync();
+        });
+    </script>
+</body>
+</html>
