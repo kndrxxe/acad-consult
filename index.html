@@ -514,6 +514,7 @@
     <script>
         // --- TOP-OF-SCRIPT CONFIGURATION ---
         const ADMIN_PASSCODE = 'brosaskendrix05'; // Hardcoded only (no in-app Change Passcode modal)
+        const ADMIN_SESSION_KEY = 'acadconsult_admin_unlocked';
         const SUPABASE_URL = 'https://fxmraixssyecngbbgsdg.supabase.co';
         const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZ4bXJhaXhzc3llY25nYmJnc2RnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1ODc3MzIsImV4cCI6MjExMzE2MzczMn0.7TvTSkh-aiw3Fb3CrLUGWgLkelvcDEjl1nzNfGIT_qg';
         const TABLE_NAME = 'grades';
@@ -536,7 +537,7 @@
 
         let supabaseClient = null;
         let isCloudSynced = false;
-        let isAdminUnlocked = false;
+        let isAdminUnlocked = loadAdminSession();
         let activeSubjectId = null;
         let statusFilter = 'ALL';
 
@@ -630,6 +631,26 @@
                 return raw ? JSON.parse(raw) : fallback;
             } catch {
                 return fallback;
+            }
+        }
+
+        function loadAdminSession() {
+            try {
+                return sessionStorage.getItem(ADMIN_SESSION_KEY) === 'true';
+            } catch (err) {
+                console.error('Could not restore the admin session:', err);
+                return false;
+            }
+        }
+
+        function persistAdminSession(unlocked) {
+            try {
+                if (unlocked) sessionStorage.setItem(ADMIN_SESSION_KEY, 'true');
+                else sessionStorage.removeItem(ADMIN_SESSION_KEY);
+                return true;
+            } catch (err) {
+                console.error('Could not update the admin session:', err);
+                return false;
             }
         }
 
@@ -797,11 +818,15 @@
 
             if (inp.value === ADMIN_PASSCODE) {
                 isAdminUnlocked = true;
+                const sessionSaved = persistAdminSession(true);
                 inp.value = '';
                 clearPasscodeError();
                 closeModal('passcode-modal');
                 switchPortal('admin');
-                showToast('Access granted.', 'success');
+                showToast(
+                    sessionSaved ? 'Access granted.' : 'Access granted, but this tab could not remember the session after reload.',
+                    sessionSaved ? 'success' : 'error'
+                );
             } else {
                 errEl.classList.remove('hidden');
                 inp.classList.remove('border-slate-300');
@@ -815,9 +840,13 @@
 
         function lockAdminPortal() {
             isAdminUnlocked = false;
+            const sessionCleared = persistAdminSession(false);
             activeSubjectId = null;
             switchPortal('student');
-            showToast('Admin dashboard locked.', 'info');
+            showToast(
+                sessionCleared ? 'Admin dashboard locked.' : 'Admin dashboard locked, but this tab could not clear the saved session.',
+                sessionCleared ? 'info' : 'error'
+            );
         }
 
         /**
@@ -1469,6 +1498,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             renderColorPicker();
             renderQuickPills();
+            if (isAdminUnlocked) switchPortal('admin');
             initSupabase();
         });
     </script>
