@@ -636,6 +636,7 @@
         async function initSupabase() {
             if (!SUPABASE_URL || !SUPABASE_ANON_KEY || !window.supabase) {
                 setStorageBadge('Local Mode', false);
+                console.error('Supabase is unavailable. Check the client script and project configuration.');
                 return;
             }
             try {
@@ -646,17 +647,15 @@
                     supabaseClient.from(TABLE_NAME).select('*')
                 ]);
 
-                if (!subjRes.error && Array.isArray(subjRes.data)) {
-                    subjects = subjRes.data.map(s => ({
-                        id: s.id,
-                        subject_code: String(s.subject_code || s.code || '').toUpperCase(),
-                        subject_title: s.subject_title || '',
-                        section: s.section || '',
-                        color: s.color || 'emerald'
-                    }));
-                }
-
+                if (subjRes.error) throw subjRes.error;
                 if (gradesRes.error) throw gradesRes.error;
+                subjects = (subjRes.data || []).map(s => ({
+                    id: s.id,
+                    subject_code: String(s.subject_code || s.code || '').toUpperCase(),
+                    subject_title: s.subject_title || s.title || '',
+                    section: s.section || '',
+                    color: s.color || 'emerald'
+                }));
                 if (Array.isArray(gradesRes.data)) {
                     grades = gradesRes.data.map(r => ({
                         record_id: r.record_id || `${r.subject_id}_${r.student_id}`,
@@ -665,7 +664,7 @@
                         subject_title: r.subject_title || '',
                         section: r.section || '',
                         student_id: String(r.student_id || r.id || '').trim(),
-                        name: formatStudentName(r.name),
+                        name: formatStudentName(r.name || r.student_name),
                         midterm: String(r.midterm || '').trim().toUpperCase(),
                         final_term: String(r.final_term || '').trim().toUpperCase(),
                         final_grade: computeFinalGrade(r.midterm, r.final_term)
@@ -674,11 +673,13 @@
 
                 persist();
                 isCloudSynced = true;
-                setStorageBadge('Cloud Synced', true);
+                setStorageBadge('Cloud Connected', true);
                 renderClassesGrid();
             } catch (err) {
                 console.error('Supabase sync error:', err);
                 setStorageBadge('Local Mode', false);
+                const message = err && err.message ? err.message : String(err);
+                showToast(`Supabase could not load data. Changes are local only. ${message}`, 'error');
             }
         }
 
@@ -689,28 +690,57 @@
             el.innerHTML = `<span class="w-2 h-2 rounded-full ${synced ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'}"></span> ${escapeHTML(label)}`;
         }
 
-        async function syncSubjectUpsert(subj) {
-            if (!isCloudSynced || !supabaseClient) return;
-            try { await supabaseClient.from(SUBJECTS_TABLE).upsert(subj, { onConflict: 'id' }); }
-            catch (err) { console.error('Subject cloud upsert error:', err); }
+        async function runCloudMutation(action, request) {
+            if (!isCloudSynced || !supabaseClient) {
+                setStorageBadge('Local Only', false);
+                showToast(`${action} saved locally only; Supabase is not connected.`, 'error');
+                return false;
+            }
+            try {
+                const { error } = await request();
+                if (error) throw error;
+                setStorageBadge('Cloud Synced', true);
+                return true;
+            } catch (err) {
+                console.error(`${action} cloud sync error:`, err);
+                setStorageBadge('Sync Error', false);
+                const message = err && err.message ? err.message : String(err);
+                showToast(`${action} saved locally, but cloud sync failed: ${message}`, 'error');
+                return false;
+            }
         }
 
-        async function syncSubjectDelete(id) {
-            if (!isCloudSynced || !supabaseClient) return;
-            try { await supabaseClient.from(SUBJECTS_TABLE).delete().eq('id', id); }
-            catch (err) { console.error('Subject cloud delete error:', err); }
+        function syncSubjectUpsert(subj) {
+            return runCloudMutation('Subject save', () =>
+                supabaseClient.from(SUBJECTS_TABLE).upsert(subj, { onConflict: 'id' })
+            );
         }
 
-        async function syncCloudUpsert(items) {
-            if (!isCloudSynced || !supabaseClient || !items.length) return;
-            try { await supabaseClient.from(TABLE_NAME).upsert(items, { onConflict: 'record_id' }); }
-            catch (err) { console.error('Cloud upsert error:', err); }
+        function syncSubjectDelete(id) {
+            return runCloudMutation('Subject delete', () =>
+                supabaseClient.from(SUBJECTS_TABLE).delete().eq('id', id)
+            );
         }
 
-        async function syncCloudDelete(recordId) {
-            if (!isCloudSynced || !supabaseClient) return;
-            try { await supabaseClient.from(TABLE_NAME).delete().eq('record_id', recordId); }
-            catch (err) { console.error('Cloud delete error:', err); }
+        function syncCloudUpsert(items) {
+            if (!items.length) return Promise.resolve(true);
+            return runCloudMutation('Grade save', () =>
+                supabaseClient.from(TABLE_NAME).upsert(items, { onConflict: 'record_id' })
+            );
+        }
+
+        function syncCloudDelete(recordId) {
+            return runCloudMutation('Grade delete', () =>
+                supabaseClient.from(TABLE_NAME).delete().eq('record_id', recordId)
+            );
+        }
+
+        function syncCloudDeleteMany(recordIds) {
+            const ids = [...new Set(recordIds.filter(Boolean))];
+            if (!ids.length) return Promise.resolve(true);
+            return runCloudMutation('Grade delete', () =>
+                supabaseClient.from(TABLE_NAME).delete().in('record_id', ids)
+            );
         }
 
         /**
@@ -822,7 +852,7 @@
             openModal('subject-modal');
         }
 
-        function handleSaveSubject(e) {
+        async function handleSaveSubject(e) {
             e.preventDefault();
             const existingId = document.getElementById('edit-subject-id').value;
             const subject_code = document.getElementById('form-subject-code').value.trim().toUpperCase();
@@ -834,7 +864,7 @@
             if (existingId) {
                 const idx = subjects.findIndex(s => s.id === existingId);
                 if (idx !== -1) {
-                    savedSubj = { ...subjects[idx], code: subject_code, subject_code, subject_title, section, color };
+                    savedSubj = { ...subjects[idx], code: subject_code, subject_code, title: subject_title, subject_title, section, color };
                     subjects[idx] = savedSubj;
                 }
                 grades.forEach(g => {
@@ -844,27 +874,39 @@
                         g.section = section;
                     }
                 });
-                showToast('Subject updated.', 'success');
             } else {
-                savedSubj = { id: crypto.randomUUID(), code: subject_code, subject_code, subject_title, section, color };
+                savedSubj = { id: crypto.randomUUID(), code: subject_code, subject_code, title: subject_title, subject_title, section, color };
                 subjects.unshift(savedSubj);
-                showToast('New subject class created.', 'success');
             }
+            if (!savedSubj) {
+                showToast('Subject could not be found. Reload and try again.', 'error');
+                return;
+            }
+            const relatedGrades = existingId ? grades.filter(g => g.subject_id === existingId) : [];
             persist();
-            if (savedSubj) syncSubjectUpsert(savedSubj);
             closeModal('subject-modal');
             renderClassesGrid();
+            const subjectSynced = await syncSubjectUpsert(savedSubj);
+            const gradesSynced = subjectSynced && relatedGrades.length
+                ? await syncCloudUpsert(relatedGrades)
+                : subjectSynced;
+            if (subjectSynced && gradesSynced) {
+                showToast(existingId ? 'Subject updated.' : 'New subject class created.', 'success');
+            }
         }
 
-        function deleteSubject(subjectId) {
-            subjects = subjects.filter(s => s.id !== subjectId);
+        async function deleteSubject(subjectId) {
             const removed = grades.filter(g => g.subject_id === subjectId);
+            subjects = subjects.filter(s => s.id !== subjectId);
             grades = grades.filter(g => g.subject_id !== subjectId);
-            removed.forEach(r => syncCloudDelete(r.record_id));
-            syncSubjectDelete(subjectId);
             persist();
             renderClassesGrid();
-            showToast('Subject class deleted.', 'info');
+            const gradesDeleted = await syncCloudDeleteMany(removed.map(r => r.record_id));
+            let subjectDeleted = false;
+            if (gradesDeleted) subjectDeleted = await syncSubjectDelete(subjectId);
+            if (gradesDeleted && subjectDeleted) {
+                showToast('Subject class deleted.', 'info');
+            }
         }
 
         function renderClassesGrid() {
@@ -1065,7 +1107,7 @@
             openModal('student-modal');
         }
 
-        function handleSaveStudent(e) {
+        async function handleSaveStudent(e) {
             e.preventDefault();
             const subj = subjects.find(s => s.id === activeSubjectId);
             if (!subj) return;
@@ -1096,28 +1138,31 @@
             else grades.push(item);
 
             persist();
-            syncCloudUpsert([item]);
             closeModal('student-modal');
             renderClassStudents();
-            showToast('Student grade saved.', 'success');
+            if (await syncCloudUpsert([item])) {
+                showToast('Student grade saved.', 'success');
+            }
         }
 
-        function deleteGradeRecord(recordId) {
+        async function deleteGradeRecord(recordId) {
             grades = grades.filter(g => g.record_id !== recordId);
             persist();
-            syncCloudDelete(recordId);
             renderClassStudents();
-            showToast('Student removed from class.', 'info');
+            if (await syncCloudDelete(recordId)) {
+                showToast('Student removed from class.', 'info');
+            }
         }
 
-        function executeTruncateClass() {
+        async function executeTruncateClass() {
             const removed = grades.filter(g => g.subject_id === activeSubjectId);
             grades = grades.filter(g => g.subject_id !== activeSubjectId);
-            removed.forEach(r => syncCloudDelete(r.record_id));
             persist();
             closeModal('truncate-class-modal');
             renderClassStudents();
-            showToast('Class records truncated.', 'info');
+            if (await syncCloudDeleteMany(removed.map(r => r.record_id))) {
+                showToast('Class records truncated.', 'info');
+            }
         }
 
         /**
@@ -1142,7 +1187,7 @@
             if (!file || !subj) return;
 
             const reader = new FileReader();
-            reader.onload = (evt) => {
+            reader.onload = async (evt) => {
                 const lines = String(evt.target.result || '').split(/\r?\n/).filter(l => l.trim());
                 const imported = [];
                 lines.forEach((line, idx) => {
@@ -1175,11 +1220,17 @@
                     else grades.push(item);
                 });
 
+                if (!imported.length) {
+                    showToast('No valid student rows found in the CSV.', 'error');
+                    return;
+                }
                 persist();
-                syncCloudUpsert(imported);
                 renderClassStudents();
-                showToast(`Imported ${imported.length} student(s).`, 'success');
+                if (await syncCloudUpsert(imported)) {
+                    showToast(`Imported ${imported.length} student(s).`, 'success');
+                }
             };
+            reader.onerror = () => showToast('Could not read the CSV file.', 'error');
             reader.readAsText(file);
             e.target.value = '';
         }
@@ -1210,38 +1261,62 @@
             if (!file || !subj) return;
 
             const reader = new FileReader();
-            reader.onload = (evt) => {
+            reader.onload = async (evt) => {
+                let parsed;
                 try {
-                    const parsed = JSON.parse(evt.target.result);
-                    const arr = Array.isArray(parsed) ? parsed : (parsed.grades || []);
-                    const restored = arr.map(r => {
-                        const student_id = String(r.student_id || r.id || '').trim();
-                        const name = formatStudentName(r.name);
-                        const midterm = String(r.midterm || '').trim().toUpperCase();
-                        const final_term = String(r.final_term || '').trim().toUpperCase();
-                        return {
-                            record_id: `${subj.id}_${student_id}`.replace(/\s+/g, '_'),
-                            subject_id: subj.id,
-                            subject_code: subj.subject_code,
-                            subject_title: subj.subject_title,
-                            section: subj.section,
-                            student_id,
-                            name,
-                            midterm,
-                            final_term,
-                            final_grade: computeFinalGrade(midterm, final_term)
-                        };
-                    }).filter(x => x.student_id && x.name);
-
-                    grades = grades.filter(g => g.subject_id !== subj.id).concat(restored);
-                    persist();
-                    syncCloudUpsert(restored);
-                    renderClassStudents();
-                    showToast(`Restored ${restored.length} record(s).`, 'success');
-                } catch {
+                    parsed = JSON.parse(evt.target.result);
+                } catch (err) {
+                    console.error('JSON restore parse error:', err);
                     showToast('Invalid JSON backup file.', 'error');
+                    return;
+                }
+                const arr = Array.isArray(parsed)
+                    ? parsed
+                    : parsed && Array.isArray(parsed.grades)
+                        ? parsed.grades
+                        : null;
+                if (!arr) {
+                    showToast('Invalid JSON backup structure.', 'error');
+                    return;
+                }
+                const restored = arr.filter(r => r && typeof r === 'object').map(r => {
+                    const student_id = String(r.student_id || r.id || '').trim();
+                    const name = formatStudentName(r.name || r.student_name);
+                    const midterm = String(r.midterm || '').trim().toUpperCase();
+                    const final_term = String(r.final_term || '').trim().toUpperCase();
+                    return {
+                        record_id: `${subj.id}_${student_id}`.replace(/\s+/g, '_'),
+                        subject_id: subj.id,
+                        subject_code: subj.subject_code,
+                        subject_title: subj.subject_title,
+                        section: subj.section,
+                        student_id,
+                        name,
+                        midterm,
+                        final_term,
+                        final_grade: computeFinalGrade(midterm, final_term)
+                    };
+                }).filter(x => x.student_id && x.name);
+
+                if (!restored.length) {
+                    showToast('No valid student records found in the backup.', 'error');
+                    return;
+                }
+                const previousIds = grades
+                    .filter(g => g.subject_id === subj.id)
+                    .map(g => g.record_id);
+                const restoredIds = new Set(restored.map(r => r.record_id));
+                const removedIds = previousIds.filter(id => !restoredIds.has(id));
+                grades = grades.filter(g => g.subject_id !== subj.id).concat(restored);
+                persist();
+                renderClassStudents();
+                const upserted = await syncCloudUpsert(restored);
+                const deleted = upserted && await syncCloudDeleteMany(removedIds);
+                if (upserted && deleted) {
+                    showToast(`Restored ${restored.length} record(s).`, 'success');
                 }
             };
+            reader.onerror = () => showToast('Could not read the JSON backup file.', 'error');
             reader.readAsText(file);
             e.target.value = '';
         }
