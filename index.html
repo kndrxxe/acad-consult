@@ -846,7 +846,7 @@
                 });
                 showToast('Subject updated.', 'success');
             } else {
-                savedSubj = { id: `subj_${Date.now()}`, subject_code, subject_title, section, color };
+                savedSubj = { id: crypto.randomUUID(), subject_code, subject_title, section, color };
                 subjects.unshift(savedSubj);
                 showToast('New subject class created.', 'success');
             }
