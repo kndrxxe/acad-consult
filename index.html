@@ -256,7 +256,8 @@
                         <div>
                             <span id="detail-subject-code" class="inline-block font-mono text-xs font-bold px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm mb-3">CODE</span>
                             <h2 id="detail-subject-title" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Subject Title</h2>
-                            <p id="detail-subject-section" class="text-white/85 text-sm mt-1">Section / Schedule</p>
+                            <p id="detail-subject-section" class="text-white/85 text-sm mt-1">Section</p>
+                            <p id="detail-subject-schedule" class="hidden text-white/75 text-sm mt-1"></p>
                         </div>
 
                         <!-- Class Stats: Total, Passed, INC/Status, Average -->
@@ -403,8 +404,8 @@
     </div>
 
     <!-- 2. CREATE / EDIT SUBJECT MODAL -->
-    <div id="subject-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden fade-in">
+    <div id="subject-modal" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-md w-full max-h-[calc(100vh-2rem)] overflow-y-auto shadow-2xl border border-slate-200 fade-in">
             <div class="px-6 py-4 bg-navy-900 text-white flex items-center justify-between">
                 <h3 id="subject-modal-title" class="font-bold text-base">Create Subject / Class</h3>
                 <button onclick="closeModal('subject-modal')" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
@@ -420,8 +421,12 @@
                     <input type="text" id="form-subject-title" placeholder="e.g. Algorithms & Complexity" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Section / Schedule *</label>
-                    <input type="text" id="form-subject-section" placeholder="e.g. BSCS-3A • MWF 8:00-9:00 AM" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Section *</label>
+                    <input type="text" id="form-subject-section" placeholder="e.g. BSCS-3A" required class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">Schedule</label>
+                    <input type="text" id="form-subject-schedule" placeholder="e.g. MWF, 8:00-9:00 AM" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500">
                 </div>
                 <div>
                     <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Banner Color Theme</label>
@@ -654,6 +659,7 @@
                     subject_code: String(s.subject_code || s.code || '').toUpperCase(),
                     subject_title: s.subject_title || s.title || '',
                     section: s.section || '',
+                    schedule: s.schedule || '',
                     color: s.color || 'emerald'
                 }));
                 if (Array.isArray(gradesRes.data)) {
@@ -841,12 +847,14 @@
                 document.getElementById('form-subject-code').value = s.subject_code;
                 document.getElementById('form-subject-title').value = s.subject_title;
                 document.getElementById('form-subject-section').value = s.section;
+                document.getElementById('form-subject-schedule').value = s.schedule || '';
                 selectBannerColor(s.color || 'emerald');
             } else {
                 document.getElementById('subject-modal-title').textContent = 'Create Subject / Class';
                 document.getElementById('form-subject-code').value = '';
                 document.getElementById('form-subject-title').value = '';
                 document.getElementById('form-subject-section').value = '';
+                document.getElementById('form-subject-schedule').value = '';
                 selectBannerColor('emerald');
             }
             openModal('subject-modal');
@@ -858,13 +866,14 @@
             const subject_code = document.getElementById('form-subject-code').value.trim().toUpperCase();
             const subject_title = document.getElementById('form-subject-title').value.trim();
             const section = document.getElementById('form-subject-section').value.trim();
+            const schedule = document.getElementById('form-subject-schedule').value.trim();
             const color = document.getElementById('form-subject-color').value || 'emerald';
 
             let savedSubj;
             if (existingId) {
                 const idx = subjects.findIndex(s => s.id === existingId);
                 if (idx !== -1) {
-                    savedSubj = { ...subjects[idx], code: subject_code, subject_code, title: subject_title, subject_title, section, color };
+                    savedSubj = { ...subjects[idx], code: subject_code, subject_code, title: subject_title, subject_title, section, schedule, color };
                     subjects[idx] = savedSubj;
                 }
                 grades.forEach(g => {
@@ -875,7 +884,7 @@
                     }
                 });
             } else {
-                savedSubj = { id: crypto.randomUUID(), code: subject_code, subject_code, title: subject_title, subject_title, section, color };
+                savedSubj = { id: crypto.randomUUID(), code: subject_code, subject_code, title: subject_title, subject_title, section, schedule, color };
                 subjects.unshift(savedSubj);
             }
             if (!savedSubj) {
@@ -941,6 +950,7 @@
                             <span class="inline-block font-mono text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white/20 mb-2">${escapeHTML(s.subject_code)}</span>
                             <h3 class="text-lg font-extrabold leading-snug line-clamp-2">${escapeHTML(s.subject_title)}</h3>
                             <p class="text-xs text-white/85 mt-1 truncate">${escapeHTML(s.section)}</p>
+                            ${s.schedule ? `<p class="text-xs text-white/75 mt-1 truncate">${escapeHTML(s.schedule)}</p>` : ''}
                         </div>
                         <div class="p-4 flex items-center justify-between gap-2 mt-auto">
                             <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600">
@@ -990,6 +1000,9 @@
             document.getElementById('detail-subject-code').textContent = subj.subject_code;
             document.getElementById('detail-subject-title').textContent = subj.subject_title;
             document.getElementById('detail-subject-section').textContent = subj.section;
+            const scheduleEl = document.getElementById('detail-subject-schedule');
+            scheduleEl.textContent = subj.schedule ? `Schedule: ${subj.schedule}` : '';
+            scheduleEl.classList.toggle('hidden', !subj.schedule);
 
             renderClassStudents();
         }
@@ -1367,6 +1380,7 @@
                                 <span class="inline-block font-mono text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/20 mb-1">${escapeHTML(r.subject_code)}</span>
                                 <h3 class="font-extrabold text-base leading-snug">${escapeHTML(r.subject_title)}</h3>
                                 <p class="text-[11px] text-white/80">${escapeHTML(r.section)}</p>
+                                ${subj && subj.schedule ? `<p class="text-[11px] text-white/75 mt-0.5">${escapeHTML(subj.schedule)}</p>` : ''}
                             </div>
                             <span class="shrink-0 text-[10px] font-bold px-2 py-1 rounded-lg bg-white text-slate-900">${escapeHTML(rem.label)}</span>
                         </div>
