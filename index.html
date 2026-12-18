@@ -649,7 +649,7 @@
                 if (!subjRes.error && Array.isArray(subjRes.data)) {
                     subjects = subjRes.data.map(s => ({
                         id: s.id,
-                        subject_code: String(s.subject_code || '').toUpperCase(),
+                        subject_code: String(s.subject_code || s.code || '').toUpperCase(),
                         subject_title: s.subject_title || '',
                         section: s.section || '',
                         color: s.color || 'emerald'
@@ -834,7 +834,7 @@
             if (existingId) {
                 const idx = subjects.findIndex(s => s.id === existingId);
                 if (idx !== -1) {
-                    savedSubj = { ...subjects[idx], subject_code, subject_title, section, color };
+                    savedSubj = { ...subjects[idx], code: subject_code, subject_code, subject_title, section, color };
                     subjects[idx] = savedSubj;
                 }
                 grades.forEach(g => {
@@ -846,7 +846,7 @@
                 });
                 showToast('Subject updated.', 'success');
             } else {
-                savedSubj = { id: crypto.randomUUID(), subject_code, subject_title, section, color };
+                savedSubj = { id: crypto.randomUUID(), code: subject_code, subject_code, subject_title, section, color };
                 subjects.unshift(savedSubj);
                 showToast('New subject class created.', 'success');
             }
